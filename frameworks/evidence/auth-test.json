@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-18T04:24:22.265Z",
+  "algorithm": "PBKDF2-SHA256",
+  "storage": "browser localStorage/sessionStorage local demo",
+  "external_api_calls": 0,
+  "checks": [
+    {
+      "name": "local_auth_mode",
+      "passed": true,
+      "detail": "local"
+    },
+    {
+      "name": "register_with_username_and_password",
+      "passed": true,
+      "detail": "teacher"
+    },
+    {
+      "name": "password_is_not_stored_plaintext",
+      "passed": true,
+      "detail": "storage contains salted PBKDF2 hash only"
+    },
+    {
+      "name": "duplicate_account_blocked",
+      "passed": true,
+      "detail": "case-insensitive username"
+    },
+    {
+      "name": "wrong_password_blocked",
+      "passed": true,
+      "detail": "generic error"
+    },
+    {
+      "name": "login_with_username",
+      "passed": true,
+      "detail": "teacher"
+    },
+    {
+      "name": "session_restores_user",
+      "passed": true,
+      "detail": "b5640b7b-d061-4033-9869-f91ab0af6287"
+    },
+    {
+      "name": "logout_clears_session",
+      "passed": true,
+      "detail": "session removed"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0
+  }
+}
