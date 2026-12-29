@@ -1300,21 +1300,60 @@
         addGumCollar(x, i === 12 ? -1.17 : gumY - .035, z + .22, w, gumMat);
       });
 
-      // Impacted lower-right third molar beneath the gum flap.
+      // Impacted lower-right third molar embedded in a pink gingival cuff.
       const targetMat = new THREE.MeshPhysicalMaterial({
         color: 0xfffdf2, roughness: .19, metalness: 0, clearcoat: .92, clearcoatRoughness: .14,
         envMapIntensity: .92, emissive: 0x4b3518, emissiveIntensity: .05
       });
       targetTooth = createTooth("molar", .76, .76, false, { z: .18, seed: 123, tilt: -.1, material: targetMat, grooves: true });
-      targetBasePos.set(3.36, -.7, .3); targetBaseRot = -.1;
+      // Seat the crown slightly behind the gum front so the pink tissue truly overlaps its lower half.
+      targetBasePos.set(3.36, -.7, .14); targetBaseRot = -.1;
       targetTooth.position.copy(targetBasePos); targetTooth.rotation.z = targetBaseRot;
       targetTooth.scale.setScalar(1.14);
       targetTooth.userData.hitType = "tooth"; targetTooth.userData.isTarget = true;
       mouthGroup.add(targetTooth); hitObjects.push(targetTooth);
 
-      // Target gingival bed and movable flap.
-      targetBed = sphereAt(mouthGroup, new THREE.Vector3(3.37, -.82, .1), .58, gumDarkMat, [1.08, .78, .44], 40);
+      // Dark socket backing stays behind the tooth; it must never render in front of the crown.
+      targetBed = sphereAt(mouthGroup, new THREE.Vector3(3.37, -1.04, -.06), .58, gumDarkMat, [1.04, .64, .30], 40);
       targetBed.userData.hitType = "gum"; gumMeshes.push(targetBed); hitObjects.push(targetBed);
+
+      // A smooth pink gum collar wraps the lower crown and both sides, leaving the occlusal cap exposed.
+      targetFlap = new THREE.Group();
+      targetFlap.name = "TargetGumCuff";
+      targetFlap.position.set(3.36, -1.02, .46);
+      mouthGroup.add(targetFlap);
+      const cuffMat = gumMat.clone();
+      cuffMat.color.set(0xd9647d);
+      cuffMat.roughness = .25;
+      cuffMat.clearcoat = .6;
+      cuffMat.emissive = new THREE.Color(0x4a101b);
+      cuffMat.emissiveIntensity = .07;
+      const cuffCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-.35, .38, 0),
+        new THREE.Vector3(-.49, .22, .02),
+        new THREE.Vector3(-.45, -.05, .03),
+        new THREE.Vector3(-.23, -.15, .04),
+        new THREE.Vector3(0, -.17, .05),
+        new THREE.Vector3(.23, -.15, .04),
+        new THREE.Vector3(.45, -.05, .03),
+        new THREE.Vector3(.49, .22, .02),
+        new THREE.Vector3(.35, .38, 0)
+      ]);
+      const cuffRim = new THREE.Mesh(new THREE.TubeGeometry(cuffCurve, 64, .185, 16, false), cuffMat);
+      cuffRim.name = "GumCuff_U_Rim";
+      cuffRim.scale.z = 1.2;
+      cuffRim.castShadow = true; cuffRim.receiveShadow = true;
+      cuffRim.userData.hitType = "gum";
+      targetFlap.add(cuffRim); gumMeshes.push(cuffRim); hitObjects.push(cuffRim);
+      const cuffLeftCap = sphereAt(targetFlap, new THREE.Vector3(-.35, .38, 0), 1, cuffMat, [.2, .165, .22], 32);
+      const cuffRightCap = sphereAt(targetFlap, new THREE.Vector3(.35, .38, 0), 1, cuffMat, [.2, .165, .22], 32);
+      const cuffBase = sphereAt(targetFlap, new THREE.Vector3(0, -.1, .02), 1, cuffMat, [.64, .19, .27], 40);
+      [cuffLeftCap, cuffRightCap, cuffBase].forEach((piece, index) => {
+        piece.name = index === 0 ? "GumCuff_LeftCap" : index === 1 ? "GumCuff_RightCap" : "GumCuff_Base";
+        piece.userData.hitType = "gum";
+        gumMeshes.push(piece); hitObjects.push(piece);
+      });
+      targetFlap.userData.material = cuffMat;
 
       // Keep the cutting targets as invisible raycast proxies: the drill stage still works,
       // but the old detached red lobe cluster is no longer rendered as floating tissue.
@@ -1353,8 +1392,6 @@
         piece.castShadow = true; piece.receiveShadow = true;
         flapSegments.push(piece); gumMeshes.push(piece); hitObjects.push(piece);
       });
-      targetFlap = null;
-
       // Fresh blood pools inside the opened socket and runs down the lower gum.
       bloodMaterial = new THREE.MeshPhysicalMaterial({
         color: 0x310004, roughness: .11, metalness: 0, clearcoat: 1, clearcoatRoughness: .06,
@@ -2393,7 +2430,15 @@
           drip.scale.y += (targetLen - drip.scale.y) * Math.min(1, dt * 2.7);
         });
       }
-      if (targetBed) targetBed.scale.set(1.08 + .04 * fo, .78 * (1 - .14 * fo), .44);
+      if (targetBed) targetBed.scale.set(1.04 + .04 * fo, .64 * (1 - .12 * fo), .30);
+      if (targetFlap) {
+        const cuffMat = targetFlap.userData.material;
+        const drillHint = state.activeTool === "drill" && !state.incised ? .1 + Math.sin(elapsed * 5) * .035 : 0;
+        cuffMat.emissiveIntensity = .07 + drillHint + (state.incised ? .035 : 0);
+        targetFlap.position.set(3.36, -1.02 - fo * .16, .46 + fo * .03);
+        targetFlap.rotation.z = -fo * .03;
+        targetFlap.scale.set(1 + fo * .1, 1 - fo * .12, 1);
+      }
       const targetGlow = mouthGroup?.getObjectByName("targetGlow");
       if (targetGlow) {
         targetGlow.material.opacity = state.incised ? .08 : (state.activeTool === "drill" ? .42 + Math.sin(elapsed * 4) * .12 : .26);
