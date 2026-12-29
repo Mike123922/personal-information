@@ -678,7 +678,7 @@
         </button>
       </div>
     </section>
-    <p class="footer-note">立体口腔操作模拟：用手术刀逐片割开牙龈、撬松、最后向上拽出，都需要你亲自拖动完成。</p>
+    <p class="footer-note">立体口腔操作模拟：用手术刀圈划哪片牙龈、哪片皮瓣就脱落；撬松和拔出都需要你亲自拖动完成。</p>
   </main>
 
   <div class="toast" id="toast" role="alert" aria-live="assertive"><span class="toast-icon" id="toastIcon" aria-hidden="true">!</span><span id="toastText"></span></div>
@@ -732,8 +732,8 @@
 
     const UNLOCK_AT = 50;
     const MAX_PROGRESS = 100;
-    const CUT_PIECES_REQUIRED = 6;
-    const CUT_PIECE_MIN_TRAVEL = 18;
+    const CUT_AREA_REQUIRED = .56;
+    const CAP_GRID = 36;
     const toolNames = { elevator: "牙挺", forceps: "牙钳", drill: "手术刀" };
     const toolIndex = { elevator: 1, forceps: 2, drill: 3 };
 
@@ -751,6 +751,8 @@
       pullMilestone: 0,
       pryBank: 0,
       cutTotal: 0,
+      capRemovedCells: 0,
+      capRemovedRatio: 0,
       startedAt: null,
       finishedAt: null,
       runNumber: 1,
@@ -781,7 +783,9 @@
     let renderer, scene3, camera, raycaster, clock;
     let mouthGroup, targetTooth, targetFlap, targetBed, targetAnchor;
     let bloodMaterial, bloodDripMaterial, bloodPoolGroup;
-    const flapSegments = [];
+    const gumCapCells = [];
+    const detachedCapFlaps = [];
+    let gumCapMat, gumCapMesh;
     const bloodMeshes = [];
     const bloodDrips = [];
     const salivaBubbles = [];
@@ -918,7 +922,7 @@
     function setGesture(mode) {
       const copy = {
         select: "先选择下方工具开始",
-        cut: "按住手术刀，沿包住智齿的牙龈慢慢拖动，一刀刀割开",
+        cut: "按住手术刀在牙龈上画圈或划线 · 刀路经过的皮瓣才会脱落",
         incised: "牙龈皮瓣已剥开 · 换牙挺开始撬松",
         pry: "按住牙挺，在目标牙龈上来回撬动",
         drag: "按住目标牙齿，左右来回晃动",
@@ -1130,6 +1134,26 @@
       });
     }
 
+    function buildMergedCapGeometry(cells) {
+      const positions = [], normals = [], uvs = [], indices = [];
+      let offset = 0;
+      cells.forEach(cell => {
+        const payload = cell.payload;
+        positions.push(...payload.positions);
+        normals.push(...payload.normals);
+        uvs.push(...payload.uvs);
+        payload.indices.forEach(index => indices.push(index + offset));
+        offset += payload.vertexCount;
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeBoundingSphere();
+      return geometry;
+    }
+
     function createMouth() {
       mouthGroup = new THREE.Group();
       scene3.add(mouthGroup);
@@ -1326,98 +1350,77 @@
       targetBed = sphereAt(mouthGroup, new THREE.Vector3(3.37, -1.04, -.06), .58, gumDarkMat, [1.04, .64, .30], 40);
       targetBed.userData.hitType = "gum"; gumMeshes.push(targetBed); hitObjects.push(targetBed);
 
-      // Nine overlapping pink tissue sheets completely bury the crown before the first cut.
-      // Every sheet is a real cut target: slicing it peels that piece away and opens a bleeding wound.
+      // Dense cuttable gum cap: every tiny cell can be removed by whatever loop or slash the player draws.
       targetFlap = null;
-      const createGumCapPatchGeometry = (u0, u1, v0, v1) => {
-        const segments = 5, cols = segments + 1, layerSize = cols * cols, thickness = .065;
-        const positions = [], normals = [], uvs = [], indices = [];
-        const surf = (u, v) => {
-          const x = u * .615 - u * Math.pow(Math.abs(v), 3) * .085;
-          const y = v * .62 - v * Math.pow(Math.abs(u), 3) * .085;
-          const dome = .56 + .155 * Math.exp(-1.1 * (u * u + v * v))
-            + .014 * Math.cos(u * 4.6) * Math.cos(v * 3.8)
-            + .006 * Math.sin(u * 8.5 + v * 2.2);
-          return [x, y, dome];
-        };
-        for (let layer = 0; layer < 2; layer++) {
-          for (let j = 0; j <= segments; j++) {
-            const v = lerp(v0, v1, j / segments);
-            for (let i = 0; i <= segments; i++) {
-              const u = lerp(u0, u1, i / segments);
-              const p = surf(u, v);
-              positions.push(p[0], p[1], p[2] - (layer ? thickness : 0));
-              const eps = .002;
-              const pu = surf(u + eps, v), mu = surf(u - eps, v);
-              const pv = surf(u, v + eps), mv = surf(u, v - eps);
-              const ux = (pu[0] - mu[0]) / (eps * 2), uy = (pu[1] - mu[1]) / (eps * 2), uz = (pu[2] - mu[2]) / (eps * 2);
-              const vx = (pv[0] - mv[0]) / (eps * 2), vy = (pv[1] - mv[1]) / (eps * 2), vz = (pv[2] - mv[2]) / (eps * 2);
-              let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-              const nl = Math.hypot(nx, ny, nz) || 1;
-              normals.push(nx / nl, ny / nl, nz / nl);
-              uvs.push((u + 1) * .5, (v + 1) * .5);
-            }
-          }
-        }
-        for (let j = 0; j < segments; j++) {
-          for (let i = 0; i < segments; i++) {
-            const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
-            indices.push(a, b, c, b, d, c);
-            const ab = a + layerSize, bb = b + layerSize, cb = c + layerSize, db = d + layerSize;
-            indices.push(ab, cb, bb, bb, cb, db);
-          }
-        }
-        const rim = [];
-        for (let i = 0; i < segments; i++) rim.push([i, i + 1]);
-        for (let j = 0; j < segments; j++) rim.push([j * cols + segments, (j + 1) * cols + segments]);
-        for (let i = segments; i > 0; i--) rim.push([segments * cols + i, segments * cols + i - 1]);
-        for (let j = segments; j > 0; j--) rim.push([j * cols, (j - 1) * cols]);
-        rim.forEach(([a, b]) => {
-          const ab = a + layerSize, bb = b + layerSize;
-          indices.push(a, b, bb, a, bb, ab);
-        });
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-        geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-        geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-        geometry.setIndex(indices);
-        return geometry;
+      gumCapCells.length = 0;
+      const capSurf = (u, v) => {
+        const x = u * .615 - u * Math.pow(Math.abs(v), 3) * .085;
+        const y = v * .62 - v * Math.pow(Math.abs(u), 3) * .085;
+        const dome = .575 + .15 * Math.exp(-1.1 * (u * u + v * v))
+          + .014 * Math.cos(u * 4.6) * Math.cos(v * 3.8)
+          + .006 * Math.sin(u * 8.5 + v * 2.2);
+        return [x, y, dome];
       };
-      const rndSeg = seededRandom(502);
-      const gumCapColor = new THREE.Color().setHSL(.972, .59, .59);
-      for (let index = 0; index < 9; index++) {
-        const col = index % 3, row = Math.floor(index / 3);
-        const u0 = -1 + col * 2 / 3, u1 = -1 + (col + 1) * 2 / 3;
-        const v0 = -1 + row * 2 / 3, v1 = -1 + (row + 1) * 2 / 3;
-        const cu = (u0 + u1) * .5, cv = (v0 + v1) * .5;
-        const base = new THREE.Vector3(3.36, -.70, 0);
-        const baseColor = gumCapColor.clone();
-        const mat = new THREE.MeshPhysicalMaterial({
-          color: baseColor, map: gumTex, roughness: .28 + rndSeg() * .025, clearcoat: .54,
-          clearcoatRoughness: .23, envMapIntensity: .58, transparent: true, opacity: .98,
-          emissive: 0x4a101b, emissiveIntensity: .055, side: THREE.DoubleSide
-        });
-        const piece = new THREE.Mesh(createGumCapPatchGeometry(u0, u1, v0, v1), mat);
-        piece.position.copy(base);
-        piece.name = `GumFlapSheet_${index + 1}`;
-        piece.userData.hitType = "gum";
-        piece.userData.isFlap = true;
-        piece.userData.segmentIndex = index;
-        piece.userData.basePosition = base.clone();
-        piece.userData.baseRotation = piece.rotation.clone();
-        piece.userData.baseScale = piece.scale.clone();
-        piece.userData.baseColor = baseColor.clone();
-        piece.userData.rawColor = new THREE.Color(0x8e1324);
-        piece.userData.flapCenter = Math.abs(cu) + Math.abs(cv) < .01
-          ? new THREE.Vector3(0, -.55, 0)
-          : new THREE.Vector3(cu * .55, cv * .55, 0);
-        piece.userData.detached = false;
-        piece.userData.detachStart = -1;
-        piece.userData.detachDir = new THREE.Vector3(cu * .62 + (rndSeg() - .5) * .16, cv * .62 + (rndSeg() - .5) * .12, .28 + rndSeg() * .14).normalize();
-        piece.castShadow = true; piece.receiveShadow = true;
-        mouthGroup.add(piece);
-        flapSegments.push(piece); gumMeshes.push(piece); hitObjects.push(piece);
+      const capNormal = (u, v) => {
+        const eps = .002;
+        const pu = capSurf(u + eps, v), mu = capSurf(u - eps, v);
+        const pv = capSurf(u, v + eps), mv = capSurf(u, v - eps);
+        const ux = (pu[0] - mu[0]) / (eps * 2), uy = (pu[1] - mu[1]) / (eps * 2), uz = (pu[2] - mu[2]) / (eps * 2);
+        const vx = (pv[0] - mv[0]) / (eps * 2), vy = (pv[1] - mv[1]) / (eps * 2), vz = (pv[2] - mv[2]) / (eps * 2);
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        return [nx / nl, ny / nl, nz / nl];
+      };
+      const makeCellPayload = (u0, u1, v0, v1) => {
+        const corners = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]];
+        const positions = [], normals = [], uvs = [];
+        for (let layer = 0; layer < 2; layer++) {
+          corners.forEach(([u, v]) => {
+            const p = capSurf(u, v), n = capNormal(u, v);
+            positions.push(p[0], p[1], p[2] - (layer ? .055 : 0));
+            normals.push(n[0], n[1], n[2]);
+            uvs.push((u + 1) * .5, (v + 1) * .5);
+          });
+        }
+        return {
+          positions, normals, uvs, vertexCount: 8,
+          indices: [
+            0,1,2, 1,3,2,
+            4,6,5, 5,6,7,
+            0,1,5, 0,5,4,
+            1,3,7, 1,7,5,
+            2,6,7, 2,7,3,
+            0,4,6, 0,6,2
+          ]
+        };
+      };
+      const rndCap = seededRandom(7001);
+      for (let row = 0; row < CAP_GRID; row++) {
+        for (let col = 0; col < CAP_GRID; col++) {
+          const u0 = -1 + col * 2 / CAP_GRID, u1 = -1 + (col + 1) * 2 / CAP_GRID;
+          const v0 = -1 + row * 2 / CAP_GRID, v1 = -1 + (row + 1) * 2 / CAP_GRID;
+          const center = capSurf((u0 + u1) * .5, (v0 + v1) * .5);
+          gumCapCells.push({
+            col, row, u0, u1, v0, v1,
+            x: center[0], y: center[1], z: center[2],
+            removed: false,
+            payload: makeCellPayload(u0, u1, v0, v1),
+            seed: rndCap()
+          });
+        }
       }
+      const gumCapColor = new THREE.Color().setHSL(.972, .59, .59);
+      gumCapMat = new THREE.MeshPhysicalMaterial({
+        color: gumCapColor, map: gumTex, roughness: .285, clearcoat: .54,
+        clearcoatRoughness: .23, envMapIntensity: .58, transparent: true, opacity: .98,
+        emissive: 0x4a101b, emissiveIntensity: .055, side: THREE.DoubleSide
+      });
+      gumCapMesh = new THREE.Mesh(buildMergedCapGeometry(gumCapCells), gumCapMat);
+      gumCapMesh.position.set(3.36, -.70, 0);
+      gumCapMesh.name = "GumCap_Cuttable";
+      gumCapMesh.userData.hitType = "gum";
+      gumCapMesh.castShadow = true; gumCapMesh.receiveShadow = true;
+      mouthGroup.add(gumCapMesh); gumMeshes.push(gumCapMesh); hitObjects.push(gumCapMesh);
       // Fresh blood pools inside the opened socket and runs down the lower gum.
       bloodMaterial = new THREE.MeshPhysicalMaterial({
         color: 0x7d0713, roughness: .1, metalness: 0, clearcoat: 1, clearcoatRoughness: .05,
@@ -1917,22 +1920,154 @@
       if (state.drag && (!event || event.pointerId === state.drag.pointerId)) finishForcepsDrag(event);
     }
 
+    function rebuildCuttableGumCap() {
+      if (!gumCapMesh) return;
+      const remaining = gumCapCells.filter(cell => !cell.removed);
+      gumCapMesh.geometry.dispose();
+      if (!remaining.length) {
+        gumCapMesh.geometry = new THREE.BufferGeometry();
+        gumCapMesh.visible = false;
+        return;
+      }
+      gumCapMesh.geometry = buildMergedCapGeometry(remaining);
+      gumCapMesh.visible = true;
+    }
+
+    function pointInPolygon2D(x, y, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].x, yi = polygon[i].y;
+        const xj = polygon[j].x, yj = polygon[j].y;
+        const intersects = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-8) + xi);
+        if (intersects) inside = !inside;
+      }
+      return inside;
+    }
+
+    function distanceToSegment2D(px, py, ax, ay, bx, by) {
+      const dx = bx - ax, dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 > 1e-9 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
+      return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+    }
+
+    function detachGumCells(cells, direction, startSec) {
+      if (!cells.length || !gumCapMat) return null;
+      const material = gumCapMat.clone();
+      material.opacity = .98;
+      material.emissiveIntensity = .055;
+      material.transparent = true;
+      const mesh = new THREE.Mesh(buildMergedCapGeometry(cells), material);
+      mesh.position.set(3.36, -.70, 0);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mouthGroup.add(mesh);
+      const record = {
+        mesh, material,
+        direction: direction.clone().normalize(),
+        start: startSec,
+        spin: (Math.random() - .5) * 1.35,
+        baseColor: gumCapMat.color.clone(),
+        rawColor: new THREE.Color(0x8e1324)
+      };
+      detachedCapFlaps.push(record);
+      return record;
+    }
+
+    function peelTracedRegion(points, screenPoints) {
+      if (!points || points.length < 3 || state.incised) return false;
+      const local = points.map(point => ({ x: point.x - 3.36, y: point.y + .70 }));
+      let pathLength = 0;
+      for (let i = 1; i < local.length; i++) {
+        pathLength += Math.hypot(local[i].x - local[i - 1].x, local[i].y - local[i - 1].y);
+      }
+      const chord = Math.hypot(local[local.length - 1].x - local[0].x, local[local.length - 1].y - local[0].y);
+      const closedLoop = points.length >= 5 && pathLength >= .26 && chord <= Math.max(.13, pathLength * .22);
+      const slashRadius = .082;
+      const selected = [];
+      gumCapCells.forEach(cell => {
+        if (cell.removed) return;
+        let hit = false;
+        if (closedLoop) {
+          if (pointInPolygon2D(cell.x, cell.y, local)) hit = true;
+          else {
+            for (let i = 1; i < local.length && !hit; i++) {
+              const a = local[i - 1], b = local[i];
+              if (distanceToSegment2D(cell.x, cell.y, a.x, a.y, b.x, b.y) < .014) hit = true;
+            }
+            if (!hit) {
+              const a = local[local.length - 1], b = local[0];
+              if (distanceToSegment2D(cell.x, cell.y, a.x, a.y, b.x, b.y) < .014) hit = true;
+            }
+          }
+        } else {
+          for (let i = 1; i < local.length && !hit; i++) {
+            const a = local[i - 1], b = local[i];
+            if (distanceToSegment2D(cell.x, cell.y, a.x, a.y, b.x, b.y) <= slashRadius) hit = true;
+          }
+        }
+        if (hit) selected.push(cell);
+      });
+      if (!selected.length) return false;
+
+      const nowSec = performance.now() / 1000;
+      selected.forEach(cell => { cell.removed = true; });
+      state.capRemovedCells += selected.length;
+      state.capRemovedRatio = state.capRemovedCells / Math.max(1, gumCapCells.length);
+      if (targetTooth) targetTooth.visible = true;
+
+      let cx = 0, cy = 0;
+      local.forEach(point => { cx += point.x; cy += point.y; });
+      cx /= local.length; cy /= local.length;
+      const direction = new THREE.Vector3(cx * .72, cy * .72, .32);
+      if (direction.lengthSq() < .015) direction.set(0, -.55, .32);
+      detachGumCells(selected, direction, nowSec);
+      rebuildCuttableGumCap();
+
+      const screenCenter = screenPoints.reduce((sum, point) => ({
+        x: sum.x + point.x / screenPoints.length,
+        y: sum.y + point.y / screenPoints.length
+      }), { x: 0, y: 0 });
+      const percent = Math.min(100, Math.round(state.capRemovedRatio * 100));
+      spawnBlood(screenCenter.x, screenCenter.y, closedLoop ? 28 : 17, 1.2);
+      spawnSparks(screenCenter.x, screenCenter.y, ["#8e0716", "#e1253b", "#56030d", "#ffd0d0", "#b30d20"], closedLoop ? 18 : 11, 52);
+      const p = localPoint(screenCenter.x, screenCenter.y);
+      spawnFloatPoint(`${closedLoop ? "圈内皮瓣" : "刀口皮瓣"}脱落 · ${percent}%`, p.x, p.y - 14);
+      playSfx("peel"); vibrate([12, 26, 12]);
+      state.shake = Math.max(state.shake, .46);
+      document.documentElement.dataset.cutProgress = `${percent}%`;
+      targetTagText.textContent = `牙龈已剥开 ${percent}% · 正在出血`;
+
+      if (state.capRemovedRatio >= CUT_AREA_REQUIRED) {
+        inciseGum(screenCenter.x, screenCenter.y);
+      } else {
+        setStage(`正在割开 ${percent}%`, "active");
+        setCoach(`已按刀路剥掉 ${selected.length} 小块皮瓣（${percent}%）；继续圈划到 56% 即可撬松`, { icon: "3" });
+      }
+      return true;
+    }
+
     function startCut(event) {
       if (state.gameState !== "playing" || state.activeTool !== "drill" || state.incised) return;
       const maxDist = sceneEl.clientWidth < 600 ? 96 : 132;
       if (distanceToTargetScreen(event.clientX, event.clientY) > maxDist) {
         showToast("请把手术刀放在右下鼓起的牙龈上", "warn");
-        setCoach("沿着包住智齿的牙龈慢慢下刀，每一刀只割开一片皮瓣", { icon: "3" });
+        setCoach("按住手术刀在牙龈上画一个圈；圈住哪片牙龈，哪片皮瓣就整片剥落", { icon: "3" });
         playSfx("denied");
         return;
       }
-      state.cut = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY, length: 0, feedback: 0, armed: true, detached: false };
+      const cutPoint = pointerOnPlane(event.clientX, event.clientY, .68);
+      state.cut = {
+        pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY,
+        length: 0, feedback: 0, points: [cutPoint.clone()],
+        screenPoints: [{ x: event.clientX, y: event.clientY }],
+        gestureAt: performance.now(), gestureTravel: 0
+      };
       cutTrail.length = 0;
-      appendCutPoint(pointerOnPlane(event.clientX, event.clientY, 1.04));
+      appendCutPoint(cutPoint);
       try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
       setWorking(true);
       startTimer();
-      setCoach("刀刃已贴住牙龈：慢慢拖动，每割开一段就会有一片皮瓣脱落并出血", { icon: "3" });
+      setCoach("按住刀刃慢慢画一圈；圈内的牙龈皮瓣会在收刀时整片脱落并出血", { icon: "3" });
       playSfx("cutTick"); vibrate(4);
       event.preventDefault();
     }
@@ -1958,98 +2093,64 @@
       if (dist < .6) return;
       state.cut.lastX = event.clientX; state.cut.lastY = event.clientY;
       state.cut.length += dist; state.cut.feedback += dist; state.cutTotal += dist;
-      const cutPoint = pointerOnPlane(event.clientX, event.clientY, 1.04);
+      const cutPoint = pointerOnPlane(event.clientX, event.clientY, .68);
+      state.cut.points.push(cutPoint.clone());
+      state.cut.screenPoints.push({ x: event.clientX, y: event.clientY });
+      state.cut.gestureTravel += dist;
       appendCutPoint(cutPoint);
-      if (state.cut.length >= CUT_PIECE_MIN_TRAVEL) sliceFlapAt(cutPoint, event.clientX, event.clientY);
-      if (!state.cut || state.incised) {
-        event.preventDefault();
-        return;
-      }
-      if (state.cut.feedback >= 15) {
+      if (state.cut.feedback >= 17) {
         state.cut.feedback = 0;
-        spawnBlood(event.clientX, event.clientY, 3, .55);
-        spawnSparks(event.clientX, event.clientY, ["#b90f20", "#7d0712", "#e7424e", "#ffd2d2"], 3, 20);
+        spawnBlood(event.clientX, event.clientY, 2, .48);
+        spawnSparks(event.clientX, event.clientY, ["#b90f20", "#7d0712", "#e7424e", "#ffd2d2"], 2, 16);
         playSfx("cutTick");
         vibrate(3);
       }
       event.preventDefault();
     }
 
-    function sliceFlapAt(point, clientX, clientY) {
-      if (state.incised || !state.cut || !state.cut.armed) return 0;
-      let targetPiece = null;
-      let bestDist = .46;
-      flapSegments.forEach(seg => {
-        if (seg.userData.detached) return;
-        const base = seg.userData.basePosition;
-        const d = Math.hypot(point.x - base.x, point.y - base.y);
-        if (d < bestDist) { bestDist = d; targetPiece = seg; }
-      });
-      if (!targetPiece) return 0;
-
-      const nowSec = performance.now() / 1000;
-      targetPiece.userData.detached = true;
-      targetPiece.userData.detachStart = nowSec;
-      const dir = targetPiece.userData.detachDir.clone();
-      dir.x += point.x < 3.36 ? -.22 : .22;
-      dir.y += point.y < -.72 ? -.12 : .1;
-      dir.normalize();
-      targetPiece.userData.detachDir.copy(dir);
-      state.cut.armed = false;
-      state.cut.detached = true;
-      if (targetTooth) targetTooth.visible = true;
-
-      const detached = flapSegments.filter(seg => seg.userData.detached).length;
-      spawnBlood(clientX, clientY, 13, 1.1);
-      spawnSparks(clientX, clientY, ["#8e0716", "#e1253b", "#56030d", "#ffd0d0", "#b30d20"], 11, 42);
-      const p = localPoint(clientX, clientY);
-      spawnFloatPoint("皮瓣脱落 · 出血", p.x, p.y - 14);
-      playSfx("peel"); vibrate([10,24,12]);
-      state.shake = Math.max(state.shake, .38);
-      targetTagText.textContent = `牙龈皮瓣 ${detached}/${CUT_PIECES_REQUIRED} · 正在出血`;
-      document.documentElement.dataset.cutProgress = `${detached}/${CUT_PIECES_REQUIRED}`;
-
-      if (detached >= CUT_PIECES_REQUIRED && !state.incised) {
-        state.cut = null;
-        setWorking(false);
-        inciseGum(clientX, clientY);
-      } else {
-        setStage(`正在割开 ${detached}/${CUT_PIECES_REQUIRED}`, "active");
-        setCoach(`已割开 ${detached}/${CUT_PIECES_REQUIRED} 片，创口正在出血；松开后再下刀继续`, { icon: "3" });
-      }
-      return 1;
-    }
-
     function finishCut(event) {
       if (!state.cut) return;
+      const trace = state.cut.points.slice();
+      const screenTrace = state.cut.screenPoints.slice();
       const len = state.cut.length;
-      const detachedThisStroke = state.cut.detached;
-      const detached = flapSegments.filter(seg => seg.userData.detached).length;
       state.cut = null; setWorking(false);
       try { if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId); } catch (e) {}
-      if (!state.incised && state.gameState === "playing") {
-        setCoach(detachedThisStroke
-          ? `这一刀已割开一片（${detached}/${CUT_PIECES_REQUIRED}）；松开后再下一刀继续`
-          : (len > 8 ? "刀刃划过但没有割透，请从鼓起处重新慢慢拖刀" : "按住手术刀并拖动，每一刀割开一片牙龈皮瓣"), { icon: "3" });
+      if (state.incised || state.gameState !== "playing") return;
+      if (len < 18 || trace.length < 3) {
+        setCoach("要按住手术刀画出一小段圈或刀口；圈内牙龈才会成片脱落", { icon: "3" });
+        return;
+      }
+      if (!peelTracedRegion(trace, screenTrace)) {
+        showToast("这一刀没有圈到牙龈皮瓣，请在鼓起的牙龈上重新画圈", "warn");
+        setCoach("刀路没有落在牙龈上；请把圈画在右下鼓起的牙龈范围内", { warn: true, icon: "3" });
+        playSfx("denied");
       }
     }
 
     function inciseGum(clientX, clientY) {
       if (state.incised || state.gameState !== "playing") return;
+      const remaining = gumCapCells.filter(cell => !cell.removed);
+      remaining.forEach(cell => { cell.removed = true; });
+      if (remaining.length) {
+        detachGumCells(remaining, new THREE.Vector3(0, -.82, .36), performance.now() / 1000);
+        state.capRemovedCells += remaining.length;
+      }
+      state.capRemovedRatio = 1;
+      rebuildCuttableGumCap();
       startTimer(); state.incised = true;
       state.flapOpen = 0;
       state.activeTool = null; setToolVisibility(null); setWorking(false);
       toolButtons.forEach(b => { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
       if (targetTooth) targetTooth.visible = true;
-      targetTag.classList.add("is-open"); targetTagText.textContent = "牙龈已剥开 · 智齿暴露";
+      targetTag.classList.add("is-open"); targetTagText.textContent = "牙龈已剥开 100% · 智齿暴露";
       drillDescription.textContent = "切割完成 · 换牙挺撬松";
       const drillButton = toolButtons.find(b => b.dataset.tool === "drill");
       if (drillButton) drillButton.title = "手术刀：牙龈皮瓣已经割开，下一步换牙挺撬松智齿";
       spawnBlood(clientX, clientY, 24, 1.25);
       spawnSparks(clientX, clientY, ["#a10012", "#e32b3b", "#64030c", "#ffd2d2", "#bd1024"], 16, 52);
       const p = localPoint(clientX, clientY);
-      spawnFloatPoint("六片牙龈已剥开 · 大量出血", p.x, p.y - 14);
-      document.documentElement.dataset.cutProgress = `${CUT_PIECES_REQUIRED}/${CUT_PIECES_REQUIRED}`;
+      spawnFloatPoint("整片牙龈翻开 · 大量出血", p.x, p.y - 14);
+      document.documentElement.dataset.cutProgress = "100%";
       state.shake = .68;
       playSfx("cutDone"); vibrate([10,24,10]);
       showToast("牙龈皮瓣已剥开，3D 智齿和出血创面完全暴露", "success");
@@ -2326,7 +2427,7 @@
         setCoach("按住目标牙齿，左右来回轻轻晃动", { icon: "2" });
         setGesture("drag"); setStage(state.progress >= 90 ? "就快出来啦" : "正在晃动", "active");
       } else {
-        setCoach("按住手术刀，沿包住智齿的牙龈慢慢拖动；每一刀只割开一片皮瓣", { icon: "3" });
+        setCoach("按住手术刀，在牙龈上画圈或划线；刀路覆盖的皮瓣会成片脱落", { icon: "3" });
         setGesture("cut"); setStage("待割开牙龈", "unlocked");
       }
     }
@@ -2373,6 +2474,7 @@
       state.gameState = "playing"; state.progress = 0; state.activeTool = null; state.incised = false;
       state.drag = null; state.cut = null; state.pry = null; state.pull = null; state.pryBank = 0;
       state.cutTotal = 0;
+      state.capRemovedCells = 0; state.capRemovedRatio = 0;
       state.needsPull = false; state.pullAmount = 0; state.pullMilestone = 0; state.shake = 0; state.extractStartPos = null;
       state.startedAt = null; state.finishedAt = null; state.flapOpen = 0; state.extractTime = 0; state.successShown = false;
       state.dragOffsetX = 0; state.dragRot = 0; state.pryKick = 0; state.working = false; state.toolTilt = 0;
@@ -2381,14 +2483,19 @@
       sceneEl.classList.remove("is-extracting");
       successCard.hidden = true; fxLayer.replaceChildren(); clearCutTrail();
       if (targetTag) { targetTag.classList.remove("is-open"); targetTag.style.opacity = ""; targetTagText.textContent = "目标智齿 · 未萌出"; }
-      document.documentElement.dataset.cutProgress = `0/${CUT_PIECES_REQUIRED}`;
+      document.documentElement.dataset.cutProgress = "0%";
       if (targetTooth) { targetTooth.position.copy(targetBasePos); targetTooth.rotation.set(0, 0, targetBaseRot); targetTooth.scale.setScalar(1.14); targetTooth.visible = false; }
-      flapSegments.forEach(seg => {
-        const d = seg.userData;
-        d.detached = false; d.detachStart = -1;
-        seg.visible = true; seg.position.copy(d.basePosition); seg.rotation.copy(d.baseRotation); seg.scale.copy(d.baseScale);
-        seg.material.opacity = .98; seg.material.color.copy(d.baseColor); seg.material.emissiveIntensity = .055;
+      while (detachedCapFlaps.length) {
+        const flap = detachedCapFlaps.pop();
+        mouthGroup.remove(flap.mesh);
+        flap.mesh.geometry.dispose();
+        flap.material.dispose();
+      }
+      gumCapCells.forEach(cell => {
+        cell.removed = false;
       });
+      rebuildCuttableGumCap();
+      if (gumCapMat) { gumCapMat.opacity = .98; gumCapMat.emissiveIntensity = .055; }
       if (bloodMaterial) { bloodMaterial.opacity = 0; bloodDripMaterial.opacity = 0; }
       if (bloodPoolGroup) bloodPoolGroup.scale.setScalar(1);
       bloodDrips.forEach(drip => { drip.visible = false; drip.scale.y = .01; });
@@ -2397,12 +2504,12 @@
       forcepsButton.title = "牙钳：松动度达到 50% 后解锁";
       forcepsDescription.textContent = "松动 50% 后解锁"; forcepsStateText.textContent = "50% 解锁";
       forcepsState.style.color = ""; forcepsState.style.background = "";
-      drillDescription.textContent = "沿牙龈慢慢割 · 皮瓣逐片脱落";
+      drillDescription.textContent = "圈住哪片牙龈 · 哪片皮瓣脱落";
       const drillButton = toolButtons.find(b => b.dataset.tool === "drill");
-      if (drillButton) drillButton.title = "手术刀：按住并沿包住智齿的牙龈缓慢拖动，逐片割开皮瓣";
+      if (drillButton) drillButton.title = "手术刀：按住在牙龈上画圈或划线，刀路覆盖的皮瓣会成片脱落";
       setToolVisibility(null); setWorking(false); updateProgressUI();
-      setStage("待割开牙龈", "unlocked");
-      setCoach("先选「手术刀」，慢慢割开完全包住智齿的牙龈", { icon: "3" });
+      setStage("待圈划牙龈", "unlocked");
+      setCoach("先选「手术刀」，在完全包住智齿的牙龈上画圈；圈内皮瓣才会脱落", { icon: "3" });
       setGesture("select");
       if (!options.keepFocus) document.activeElement?.blur?.();
     }
@@ -2436,50 +2543,42 @@
       state.flapOpen += (openTarget - state.flapOpen) * Math.min(1, dt * 4.8);
       const fo = easeInOut(clamp(state.flapOpen, 0, 1));
       const nowSec = performance.now() / 1000;
-      let detachedCount = 0;
-      flapSegments.forEach((seg, index) => {
-        const d = seg.userData;
-        if (d.detached) {
-          detachedCount++;
-          const t = clamp((nowSec - d.detachStart) / 1.18, 0, 1);
-          const e = easeOutCubic(t);
-          seg.visible = t < 1;
-          seg.position.copy(d.basePosition).addScaledVector(d.detachDir, e * (.44 + index % 3 * .045));
-          seg.position.y -= e * e * .19 + Math.sin(t * Math.PI) * .035;
-          seg.position.z += e * .26;
-          seg.rotation.x = d.baseRotation.x + e * d.detachDir.y * 2.45;
-          seg.rotation.y = d.baseRotation.y + e * d.detachDir.x * 2.75;
-          seg.rotation.z = d.baseRotation.z + e * (d.detachDir.x >= 0 ? 2.05 : -2.05);
-          seg.scale.copy(d.baseScale).multiplyScalar(1 - e * .34);
-          seg.material.opacity = .98 * (1 - Math.pow(t, 2.65));
-          seg.material.color.copy(d.baseColor).lerp(d.rawColor, Math.min(1, t * 2.45));
-          seg.material.emissiveIntensity = .055 + t * .34;
-        } else {
-          seg.visible = true;
-          const rx = d.flapCenter.x, ry = d.flapCenter.y;
-          const len = Math.hypot(rx, ry) || 1;
-          const shift = fo * .66;
-          seg.position.copy(d.basePosition);
-          seg.position.x += (rx / len) * shift;
-          seg.position.y += (ry / len) * shift * .9 - fo * .045;
-          seg.position.z += fo * .025;
-          seg.rotation.set(d.baseRotation.x + fo * (ry / len) * .4, d.baseRotation.y - fo * (rx / len) * .42, d.baseRotation.z + fo * (rx >= 0 ? .36 : -.36));
-          seg.scale.copy(d.baseScale).multiplyScalar(1 - fo * .22);
-          seg.material.opacity = .98 - fo * .04;
-          seg.material.color.copy(d.baseColor);
-          seg.material.emissiveIntensity = .055 + (state.activeTool === "drill" && !state.incised ? .075 + Math.sin(elapsed * 4 + index) * .035 : 0);
+      for (let i = detachedCapFlaps.length - 1; i >= 0; i--) {
+        const flap = detachedCapFlaps[i];
+        const t = clamp((nowSec - flap.start) / 1.38, 0, 1);
+        const e = easeOutCubic(t);
+        flap.mesh.position.set(
+          3.36 + flap.direction.x * e * .54,
+          -.70 + flap.direction.y * e * .5 - e * e * .2,
+          flap.direction.z * e * .27
+        );
+        flap.mesh.rotation.x = e * flap.direction.y * 2.15;
+        flap.mesh.rotation.y = -e * flap.direction.x * 2.35;
+        flap.mesh.rotation.z = e * flap.spin;
+        flap.mesh.scale.setScalar(1 - e * .2);
+        flap.material.opacity = .98 * (1 - Math.pow(t, 2.75));
+        flap.material.color.copy(flap.baseColor).lerp(flap.rawColor, Math.min(1, t * 2.35));
+        flap.material.emissiveIntensity = .055 + t * .34;
+        if (t >= 1) {
+          mouthGroup.remove(flap.mesh);
+          flap.mesh.geometry.dispose();
+          flap.material.dispose();
+          detachedCapFlaps.splice(i, 1);
         }
-      });
+      }
+      if (gumCapMat && gumCapMesh?.visible && !state.incised) {
+        gumCapMat.emissiveIntensity = .055 + (state.activeTool === "drill" ? .075 + Math.sin(elapsed * 4) * .035 : 0);
+      }
       if (bloodMaterial) {
         const pullBlood = state.needsPull ? state.pullAmount : 0;
-        const cutProgress = clamp(detachedCount / CUT_PIECES_REQUIRED, 0, 1);
-        const targetBlood = state.incised ? clamp(.87 + pullBlood * .13, 0, 1) : cutProgress * .68;
+        const cutProgress = state.incised ? 1 : clamp(state.capRemovedRatio / CUT_AREA_REQUIRED, 0, 1);
+        const targetBlood = state.incised ? clamp(.87 + pullBlood * .13, 0, 1) : clamp(state.capRemovedRatio * 1.08, 0, .72);
         bloodMaterial.opacity += (targetBlood - bloodMaterial.opacity) * Math.min(1, dt * 4.6);
         bloodDripMaterial.opacity += (targetBlood * .95 - bloodDripMaterial.opacity) * Math.min(1, dt * 3.2);
         const poolScale = .72 + (state.incised ? .24 : cutProgress * .18) + pullBlood * .08;
         if (bloodPoolGroup) bloodPoolGroup.scale.setScalar(poolScale);
         bloodDrips.forEach((drip, i) => {
-          const cutDrip = detachedCount > 0 ? clamp(detachedCount * .075 - i * .018, .012, .42) : .01;
+          const cutDrip = state.capRemovedRatio > 0 ? clamp(state.capRemovedRatio * 1.12 - i * .025, .012, .48) : .01;
           const targetLen = state.incised ? clamp(.34 + pullBlood * .66 + fo * .18 + i * .075, .1, 1.05) : cutDrip;
           drip.visible = targetLen > .02 && bloodDripMaterial.opacity > .02;
           drip.scale.y += (targetLen - drip.scale.y) * Math.min(1, dt * 2.7);
