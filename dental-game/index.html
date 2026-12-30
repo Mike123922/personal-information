@@ -587,9 +587,80 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
+
+    /* V2.0 single-forceps gameplay */
+    body.v2-mode { overscroll-behavior: none; }
+    .v2-mode .scene { overscroll-behavior: contain; cursor: default; }
+    .v2-mode #glCanvas { cursor: pointer; }
+    .v2-mode .scene.v2-pulling #glCanvas { cursor: grabbing; }
+    .v2-mode .scene.v2-extracting #glCanvas { cursor: default; }
+    .v2-mode .threshold { left: 50%; }
+    .v2-mode.is-loosen-phase .threshold { left: 72%; }
+    .v2-mode .progress-scale .scale-mid { left: 50% !important; }
+    .v2-mode.is-loosen-phase .progress-scale .scale-mid { left: 72% !important; }
+    .v2-mode .scene.v2-extracting .coach,
+    .v2-mode .scene.v2-extracting .gesture-hint { opacity: 0; pointer-events: none; }
+    .v2-mode .tool-dock { grid-template-columns: 185px minmax(0,1fr); }
+    .v2-mode .tool-list { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 720px; justify-content: center; }
+    .v2-forceps-card { width: 100%; cursor: pointer; }
+    .v2-forceps-card .keycap { display: none; }
+    .v2-forceps-card .tool-state { opacity: 1; color: #5f7778; background: #eef5f3; }
+    .v2-forceps-card.is-clamping { border-color: #ffbe68; background: linear-gradient(145deg,#fffdf7,#fff1d8); }
+    .v2-forceps-card.is-clamping .tool-state { color: #8c5a12; background: #ffe7b7; }
+    .v2-forceps-card.is-clamped { border-color: #26b394; background: linear-gradient(145deg,#f9fffd,#e4f9f2); box-shadow: 0 0 0 4px rgba(43,190,161,.12), 0 8px 18px rgba(29,139,121,.12); }
+    .v2-forceps-card.is-clamped .tool-state { color: #127665; background: #d9f7ee; }
+    .v2-forceps-card.is-clamped .select-mark { color: #fff; border-color: #20ad91; background: #20ad91; }
+    .v2-forceps-card.is-pulling { border-color: #ff8b76; background: linear-gradient(145deg,#fffaf8,#ffe9e2); }
+    .v2-forceps-card.is-pulling .tool-state { color: #a53322; background: #ffd9cf; }
+    .v2-forceps-card.is-complete { opacity: .72; border-color: #b8d9d0; background: linear-gradient(145deg,#f6fbf9,#e9f5f1); box-shadow: none; }
+    .v2-forceps-card.is-complete .tool-state { opacity: 1; color: #127665; background: #d9f7ee; }
+    .v2-forceps-card.is-complete .select-mark { color: #fff; border-color: #63b8a7; background: #63b8a7; }
+    .v2-mode .success-card.v2-success {
+      left: 24%; top: 50%; width: min(350px, calc(100% - 28px)); padding: 17px 18px 15px;
+      transform: translate(-50%, -50%); text-align: center; animation: v2SuccessIn .42s cubic-bezier(.2,1.3,.35,1) both;
+      background: #fff; opacity: 1; backdrop-filter: none;
+    }
+    .v2-mode .success-card.v2-success .success-badge { width: 44px; height: 44px; margin: -39px auto 8px; }
+    .v2-mode .success-card.v2-success h2 { font-size: clamp(24px,3.6vw,32px); }
+    .v2-mode .success-card.v2-success p { margin: 6px 0 10px; font-size: 12px; }
+    .v2-mode .success-card.v2-success .success-metrics { margin-bottom: 11px; }
+    .v2-mode .success-card.v2-success .primary-button { height: 40px; }
+    @keyframes v2SuccessIn {
+      from { transform: translate(-50%, -43%) scale(.92); }
+      to { transform: translate(-50%, -50%) scale(1); }
+    }
+    @keyframes v2SuccessMobile {
+      from { transform: translate(-50%, 16px) scale(.95); }
+      to { transform: translate(-50%, 0) scale(1); }
+    }
+    @media (max-width: 900px) {
+      .v2-mode .tool-dock { grid-template-columns: 145px minmax(0,1fr); }
+    }
+    @media (max-width: 840px) {
+      .v2-mode .tool-dock { grid-template-columns: 1fr; }
+      .v2-mode .tool-list { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: none; }
+      .v2-forceps-card { min-height: 78px; padding: 9px 12px 9px 8px; display: grid; grid-template-columns: 58px minmax(0,1fr) auto; text-align: left; }
+      .v2-forceps-card .tool-visual { width: 55px; height: 44px; }
+      .v2-forceps-card .select-mark { display: grid; position: static; }
+      .v2-forceps-card .tool-state { position: static; justify-self: end; }
+      .v2-mode .success-card.v2-success {
+        left: 50%; top: auto; bottom: 10px; width: calc(100% - 20px); padding: 11px 14px 10px;
+        transform: translateX(-50%); animation: v2SuccessMobile .38s cubic-bezier(.2,1.3,.35,1) both;
+      }
+      .v2-mode .success-card.v2-success .success-badge { display: none; }
+      .v2-mode .success-card.v2-success p { display: none; }
+    }
+    @media (max-width: 520px) {
+      .v2-forceps-card { grid-template-columns: 46px minmax(0,1fr); min-height: 92px; padding: 12px 6px 7px; }
+      .v2-forceps-card .tool-visual { width: 44px; height: 38px; }
+      .v2-forceps-card .tool-info strong { font-size: 13px; }
+      .v2-forceps-card .tool-info span { font-size: 8px; }
+      .v2-forceps-card .tool-state { position: absolute; top: 4px; right: 4px; font-size: 8px; padding: 2px 5px; }
+      .v2-forceps-card .select-mark { display: none; }
+    }
   </style>
 </head>
-<body>
+<body class="v2-mode">
   <main class="app">
     <header class="site-header">
       <div class="brand">
@@ -618,15 +689,15 @@
 
     <section class="play-card" aria-label="3D 拔智齿游戏区">
       <div class="progress-row">
-        <div class="progress-copy"><span>松动度</span><strong id="progressValue">0%</strong></div>
+        <div class="progress-copy"><span id="progressLabel">牙龈切开</span><strong id="progressValue">0%</strong></div>
         <div>
-          <div class="progress-track" id="progressBar" role="progressbar" aria-label="牙齿松动度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-track" id="progressBar" role="progressbar" aria-label="操作进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-fill" id="progressFill"></div>
             <span class="threshold" aria-hidden="true"></span>
           </div>
-          <div class="progress-scale" aria-hidden="true"><span>尚未切口</span><span class="scale-mid" style="position:absolute;left:50%;color:#477a74">牙钳解锁 50%</span><span>完整拔除</span></div>
+          <div class="progress-scale" aria-hidden="true"><span>牙龈完整包裹</span><span class="scale-mid" style="position:absolute;left:50%;color:#477a74">拖出连续切口</span><span>翻瓣暴露</span></div>
         </div>
-        <div class="stage-state" id="stageState"><i aria-hidden="true"></i><span id="stageStateText">待割开牙龈</span></div>
+        <div class="stage-state" id="stageState"><i aria-hidden="true"></i><span id="stageStateText">选择手术刀</span></div>
       </div>
 
       <div class="scene" id="scene">
@@ -634,51 +705,44 @@
         <div class="scene-vignette" aria-hidden="true"></div>
         <div class="coach" id="coach" role="status" aria-live="polite">
           <span class="coach-icon" id="coachIcon" aria-hidden="true">3</span>
-          <span id="coachText">先选「手术刀」，慢慢割开包住智齿的牙龈</span>
+          <span id="coachText">按住手术刀，从牙龈上方拖到下方，划出贯穿中央的切口</span>
         </div>
-        <div class="target-tag" id="targetTag" aria-hidden="true"><i></i><span id="targetTagText">目标智齿 · 未萌出</span></div>
-        <div class="gesture-hint"><span class="gesture-icon" id="gestureIcon" aria-hidden="true"></span><span id="gestureText">先选择下方工具开始</span></div>
+        <div class="target-tag" id="targetTag" aria-hidden="true"><i></i><span id="targetTagText">智齿 · 被牙龈包裹</span></div>
+        <div class="gesture-hint"><span class="gesture-icon" id="gestureIcon" aria-hidden="true"></span><span id="gestureText">按住手术刀 → 从上往下划开牙龈</span></div>
         <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
         <div class="fallback" id="fallback">当前浏览器无法启用 WebGL 3D。<br>请使用最新版 Edge 或 Chrome，并开启硬件加速。</div>
 
-        <section class="success-card" id="successCard" role="dialog" aria-modal="true" aria-labelledby="successTitle" hidden>
+        <section class="success-card v2-success" id="successCard" role="dialog" aria-modal="true" aria-labelledby="successTitle" hidden>
           <div class="success-badge" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 16.5 6 6L25.5 10"/></svg></div>
           <p class="success-kicker" id="successKicker">第 1 例 · 阻生智齿完整拔除</p>
           <h2 id="successTitle">拔除成功</h2>
-          <p>整颗智齿已被连根拽出，剥开的牙龈皮瓣和血池清晰可见。</p>
-          <div class="success-metrics"><span id="successTime">用时 00:00</span><span>松动度 100%</span><span>牙龈皮瓣已剥开</span></div>
-          <button class="primary-button" id="againButton" type="button">下一例</button>
+          <p>整颗智齿已经连根弹出并落入托盘，完整牙冠和牙根都在展示中。</p>
+          <div class="success-metrics"><span id="successTime">用时 00:00</span><span>脱位 100%</span><span>完整牙根</span></div>
+          <button class="primary-button" id="againButton" type="button">下一关</button>
         </section>
       </div>
     </section>
 
-    <section class="tool-dock" aria-label="工具栏">
-      <div class="tool-heading"><strong>选择工具</strong><span>也可以按 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 快速切换</span></div>
+    <section class="tool-dock" aria-label="拔牙工具区">
+      <div class="tool-heading"><strong>切开牙龈 → 翻瓣拔牙</strong><span>先用手术刀，翻开后才解锁自动牙钳</span></div>
       <div class="tool-list">
-        <button class="tool-card" type="button" data-tool="elevator" aria-pressed="false" title="牙挺：按住目标牙龈来回拖动，每个有效行程 +5%">
+        <button class="tool-card v2-forceps-card" id="scalpelButton" type="button" data-tool="scalpel" aria-pressed="true" title="手术刀：按住并沿包住智齿的牙龈拖动，切开足够区域后牙龈会沿切口翻开">
           <span class="keycap" aria-hidden="true">1</span>
-          <span class="tool-visual" aria-hidden="true"><svg viewBox="0 0 76 52" fill="none"><g transform="rotate(-10 38 26)"><rect x="8" y="18" width="29" height="15" rx="7.5" fill="#ffd36a" stroke="#225860" stroke-width="3"/><path d="M16 18v-3m7 3v-3m7 3v-3M16 33v3m7-3v3m7-3v3" stroke="#225860" stroke-width="2.2" stroke-linecap="round"/><path d="M36 25.5h17" stroke="#225860" stroke-width="4.5" stroke-linecap="round"/><path d="M51 25.5c6.5.4 10-2.2 13.5-8.5l2.5-4" stroke="#225860" stroke-width="4.5" stroke-linecap="round"/><path d="m66 9 5.5-1.2-1.3 5.6-4.8-1.5" fill="#ff9b8e" stroke="#225860" stroke-width="2.7" stroke-linejoin="round"/></g></svg></span>
-          <span class="tool-info"><strong>牙挺</strong><span>按住牙龈来回撬 · 每段 +5%</span></span>
-          <span class="tool-state" aria-hidden="true"></span>
+          <span class="tool-visual" aria-hidden="true"><svg viewBox="0 0 76 52" fill="none"><g transform="rotate(10 38 26)"><rect x="7" y="18" width="35" height="15" rx="7.5" fill="#82d5e3" stroke="#225860" stroke-width="3"/><path d="M16 22v7m6-7v7m6-7v7" stroke="#fff" stroke-width="2.1" stroke-linecap="round" opacity=".72"/><rect x="41" y="17" width="7" height="17" rx="2.5" fill="#ffd36a" stroke="#225860" stroke-width="2.6"/><path d="M48 19.5 68 15.5c1.6 4.8-.7 11.5-8.5 15.8L48 33Z" fill="#f6fffd" stroke="#225860" stroke-width="3" stroke-linejoin="round"/><path d="m50 21.5 14-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M62 35.5c2.4 1.8 4.7 2.2 7 1.5" stroke="#b40d22" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="63" cy="38" r="2.6" fill="#df1e35"/><circle cx="68" cy="41" r="1.8" fill="#b40d22"/></svg></span>
+          <span class="tool-info"><strong>手术刀</strong><span id="scalpelDescription">按住拖刀切开牙龈 · 翻开后暴露智齿</span></span>
+          <span class="tool-state" id="scalpelState" aria-hidden="true"><span id="scalpelStateText">切割中</span></span>
           <span class="select-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.2"/></svg></span>
         </button>
-        <button class="tool-card is-locked" id="forcepsButton" type="button" data-tool="forceps" aria-pressed="false" aria-disabled="true" title="牙钳：松动度达到 50% 后解锁">
+        <button class="tool-card v2-forceps-card is-locked" id="forcepsButton" type="button" data-tool="forceps" aria-pressed="false" aria-disabled="true" title="先使用手术刀切开并翻开牙龈，牙钳才会解锁">
           <span class="keycap" aria-hidden="true">2</span>
           <span class="tool-visual" aria-hidden="true"><svg viewBox="0 0 76 52" fill="none"><g transform="rotate(-6 38 26)" stroke="#225860" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M39 26c-7-5-15-10-25-15" stroke="#ffd36a"/><path d="M39 26c8-5 16-10 25-15"/><path d="M39 26c-5 6-10 11-16 16" stroke="#8fd9df"/><path d="M39 26c5 6 11 11 18 16"/><path d="M21 43c-1-5 1-8 4-10m31 10c1-5-1-8-4-10" stroke-width="3.7"/></g><circle cx="39" cy="26" r="5.2" fill="#fff" stroke="#225860" stroke-width="3"/><circle cx="39" cy="26" r="1.7" fill="#225860"/></svg></span>
-          <span class="tool-info"><strong>牙钳</strong><span id="forcepsDescription">松动 50% 后解锁</span></span>
-          <span class="tool-state" id="forcepsState" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.2" y="5.2" width="7.6" height="5.5" rx="1.5"/><path d="M4 5.2V3.8A2 2 0 0 1 8 3.8v1.4"/></svg><span id="forcepsStateText">50% 解锁</span></span>
-          <span class="select-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.2"/></svg></span>
-        </button>
-        <button class="tool-card" type="button" data-tool="drill" aria-pressed="false" title="手术刀：按住并沿包住智齿的牙龈缓慢拖动，逐片割开皮瓣">
-          <span class="keycap" aria-hidden="true">3</span>
-          <span class="tool-visual" aria-hidden="true"><svg viewBox="0 0 76 52" fill="none"><g transform="rotate(12 38 26)"><rect x="7" y="18" width="35" height="15" rx="7.5" fill="#82d5e3" stroke="#225860" stroke-width="3"/><path d="M16 22v7m6-7v7m6-7v7" stroke="#fff" stroke-width="2.1" stroke-linecap="round" opacity=".72"/><rect x="41" y="17" width="7" height="17" rx="2.5" fill="#ffd36a" stroke="#225860" stroke-width="2.6"/><path d="M48 19.5 68 15.5c1.6 4.8-.7 11.5-8.5 15.8L48 33Z" fill="#f6fffd" stroke="#225860" stroke-width="3" stroke-linejoin="round"/><path d="m50 21.5 14-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M62 35.5c2.4 1.8 4.7 2.2 7 1.5" stroke="#b40d22" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="63" cy="38" r="2.6" fill="#df1e35"/><circle cx="68" cy="41" r="1.8" fill="#b40d22"/></svg></span>
-          <span class="tool-info"><strong>手术刀</strong><span id="drillDescription">沿牙龈慢慢割 · 皮瓣逐片脱落</span></span>
-          <span class="tool-state" aria-hidden="true"></span>
+          <span class="tool-info"><strong>自动牙钳</strong><span id="forcepsDescription">先切开牙龈并翻瓣解锁</span></span>
+          <span class="tool-state" id="forcepsState" aria-hidden="true"><span id="forcepsStateText">未解锁</span></span>
           <span class="select-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.2"/></svg></span>
         </button>
       </div>
     </section>
-    <p class="footer-note">立体口腔操作模拟：用手术刀圈划哪片牙龈、哪片皮瓣就脱落；撬松和拔出都需要你亲自拖动完成。</p>
+    <p class="footer-note">先选择手术刀划开牙龈，牙龈沿切口翻开露出智齿后，才能使用牙钳夹紧并拔出。</p>
   </main>
 
   <div class="toast" id="toast" role="alert" aria-live="assertive"><span class="toast-icon" id="toastIcon" aria-hidden="true">!</span><span id="toastText"></span></div>
@@ -702,6 +766,7 @@
     const progressBar = $("progressBar");
     const progressFill = $("progressFill");
     const progressValue = $("progressValue");
+    const progressLabel = $("progressLabel");
     const stageState = $("stageState");
     const stageStateText = $("stageStateText");
     const coach = $("coach");
@@ -727,6 +792,10 @@
     const forcepsDescription = $("forcepsDescription");
     const forcepsState = $("forcepsState");
     const forcepsStateText = $("forcepsStateText");
+    const scalpelButton = $("scalpelButton");
+    const scalpelDescription = $("scalpelDescription");
+    const scalpelState = $("scalpelState");
+    const scalpelStateText = $("scalpelStateText");
     const drillDescription = $("drillDescription");
     const toolButtons = Array.from(document.querySelectorAll(".tool-card"));
 
@@ -857,6 +926,16 @@
     function playSfx(name) {
       if (!state.soundEnabled) return;
       if (name === "select") playTone({ frequency: 480, endFrequency: 640, duration: .08, volume: .035 });
+      else if (name === "clamp") {
+        playTone({ frequency: 520, endFrequency: 250, duration: .09, type: "triangle", volume: .045 });
+        playTone({ frequency: 780, endFrequency: 390, duration: .08, type: "sine", volume: .026, delay: .085 });
+        playTone({ frequency: 145, endFrequency: 92, duration: .15, type: "sawtooth", volume: .025, delay: .13 });
+      } else if (name === "tray") {
+        playTone({ frequency: 1760, endFrequency: 1280, duration: .16, type: "sine", volume: .055 });
+        playTone({ frequency: 2480, endFrequency: 1640, duration: .09, type: "triangle", volume: .032, delay: .015 });
+        playTone({ frequency: 920, endFrequency: 640, duration: .22, type: "sine", volume: .038, delay: .08 });
+        playTone({ frequency: 510, endFrequency: 380, duration: .18, type: "triangle", volume: .022, delay: .16 });
+      }
       else if (name === "pry") {
         playTone({ frequency: 185, endFrequency: 126, duration: .1, type: "triangle", volume: .052 });
         playTone({ frequency: 640, endFrequency: 760, duration: .045, volume: .02, delay: .01 });
@@ -1344,6 +1423,18 @@
       targetTooth.position.copy(targetBasePos); targetTooth.rotation.z = targetBaseRot;
       targetTooth.scale.setScalar(1.14);
       targetTooth.userData.hitType = "tooth"; targetTooth.userData.isTarget = true;
+      // Complete anatomical roots stay buried until the tooth is pulled out and showcased.
+      [
+        { x: -.15, z: -.04, rz: .17, rx: .04 },
+        { x: .15, z: .01, rz: -.15, rx: -.03 },
+        { x: .01, z: .08, rz: .03, rx: -.14 }
+      ].forEach(spec => {
+        const root = new THREE.Mesh(new THREE.CylinderGeometry(.098, .022, .52, 14, 4), targetMat);
+        root.position.set(spec.x, -.48, spec.z);
+        root.rotation.z = spec.rz; root.rotation.x = spec.rx;
+        root.castShadow = true; root.receiveShadow = true;
+        targetTooth.add(root);
+      });
       mouthGroup.add(targetTooth); hitObjects.push(targetTooth);
 
       // Dark socket backing stays behind the tooth; it must never render in front of the crown.
@@ -1377,7 +1468,7 @@
         for (let layer = 0; layer < 2; layer++) {
           corners.forEach(([u, v]) => {
             const p = capSurf(u, v), n = capNormal(u, v);
-            positions.push(p[0], p[1], p[2] - (layer ? .055 : 0));
+            positions.push(p[0], p[1], p[2] - (layer ? .085 : 0));
             normals.push(n[0], n[1], n[2]);
             uvs.push((u + 1) * .5, (v + 1) * .5);
           });
@@ -1421,6 +1512,52 @@
       gumCapMesh.userData.hitType = "gum";
       gumCapMesh.castShadow = true; gumCapMesh.receiveShadow = true;
       mouthGroup.add(gumCapMesh); gumMeshes.push(gumCapMesh); hitObjects.push(gumCapMesh);
+      // V2 uses a smooth elastic gum collar instead of the destructive cutting mesh.
+      gumCapMesh.visible = false;
+      targetFlap = new THREE.Group();
+      targetFlap.name = "V2_ElasticGumCuff";
+      targetFlap.position.set(3.36, -1.0, .47);
+      const elasticGumMat = gumMat.clone();
+      elasticGumMat.color.set(0xd9647d);
+      elasticGumMat.roughness = .26;
+      elasticGumMat.clearcoat = .6;
+      elasticGumMat.emissive = new THREE.Color(0x4a101b);
+      elasticGumMat.emissiveIntensity = .06;
+      const elasticCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-.36, .31, 0),
+        new THREE.Vector3(-.5, .14, .01),
+        new THREE.Vector3(-.46, -.08, .02),
+        new THREE.Vector3(-.24, -.18, .035),
+        new THREE.Vector3(0, -.2, .045),
+        new THREE.Vector3(.24, -.18, .035),
+        new THREE.Vector3(.46, -.08, .02),
+        new THREE.Vector3(.5, .14, .01),
+        new THREE.Vector3(.36, .31, 0)
+      ]);
+      const elasticRim = new THREE.Mesh(new THREE.TubeGeometry(elasticCurve, 64, .17, 16, false), elasticGumMat);
+      elasticRim.scale.z = 1.18;
+      elasticRim.castShadow = true; elasticRim.receiveShadow = true;
+      elasticRim.userData.hitType = "gum";
+      targetFlap.add(elasticRim);
+      const elasticLeft = sphereAt(targetFlap, new THREE.Vector3(-.36, .31, 0), 1, elasticGumMat, [.185, .15, .2], 30);
+      const elasticRight = sphereAt(targetFlap, new THREE.Vector3(.36, .31, 0), 1, elasticGumMat, [.185, .15, .2], 30);
+      const elasticBase = sphereAt(targetFlap, new THREE.Vector3(0, -.11, .025), 1, elasticGumMat, [.63, .18, .26], 36);
+      const gumSocketMat = elasticGumMat.clone();
+      gumSocketMat.color.set(0xc95c75);
+      gumSocketMat.emissiveIntensity = .045;
+      const gumSocket = sphereAt(mouthGroup, new THREE.Vector3(3.36, -.70, .12), 1, gumSocketMat, [.79, .77, .22], 40);
+      gumSocket.name = "V2_GumSocketBed";
+      gumSocket.userData.hitType = "gum";
+      gumMeshes.push(gumSocket); hitObjects.push(gumSocket);
+      [elasticRim, elasticLeft, elasticRight, elasticBase].forEach(part => {
+        part.userData.hitType = "gum";
+        gumMeshes.push(part); hitObjects.push(part);
+      });
+      targetFlap.userData.basePosition = targetFlap.position.clone();
+      targetFlap.userData.baseScale = targetFlap.scale.clone();
+      targetFlap.userData.material = elasticGumMat;
+      targetFlap.userData.totalHeight = 1;
+      mouthGroup.add(targetFlap);
       // Fresh blood pools inside the opened socket and runs down the lower gum.
       bloodMaterial = new THREE.MeshPhysicalMaterial({
         color: 0x7d0713, roughness: .1, metalness: 0, clearcoat: 1, clearcoatRoughness: .05,
@@ -1612,23 +1749,42 @@
 
       // Forceps: two crossing arms, gold pivot and slender beaks.
       const forceps = new THREE.Group();
-      const armCurve1 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(1.98, 1.34, .25), new THREE.Vector3(1.47, .99, .2), new THREE.Vector3(.95, .65, .15),
-        new THREE.Vector3(.48, .31, .08), new THREE.Vector3(.03, .015, 0)
-      ]);
-      const armCurve2 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(2.02, .2, .25), new THREE.Vector3(1.52, .36, .2), new THREE.Vector3(.95, .65, .15),
-        new THREE.Vector3(.43, .48, .08), new THREE.Vector3(.055, -.07, 0)
-      ]);
-      [armCurve1, armCurve2].forEach((curve, idx) => {
-        const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 44, .058, 12, false), steel);
-        arm.castShadow = true; forceps.add(arm);
-        const gripPts = idx === 0 ? [new THREE.Vector3(1.46,.99,.2), new THREE.Vector3(1.92,1.3,.245)] : [new THREE.Vector3(1.5,.37,.2), new THREE.Vector3(1.96,.22,.245)];
-        cylinderBetween(forceps, gripPts[0], gripPts[1], .078, gripGold, 18);
-      });
-      sphereAt(forceps, new THREE.Vector3(.95, .65, .16), .115, gripGold, [1,1,.55]);
-      sphereAt(forceps, new THREE.Vector3(.035, .015, 0), .045, pinkTip, [1, .8, .8], 16);
-      sphereAt(forceps, new THREE.Vector3(.055, -.07, 0), .045, pinkTip, [1, .8, .8], 16);
+      const forcepsPivot = new THREE.Vector3(.95, .65, .16);
+      const buildForcepsJaw = (points, gripA, gripB, tip) => {
+        const jaw = new THREE.Group();
+        jaw.position.copy(forcepsPivot);
+        const relativePoints = points.map(point => point.clone().sub(forcepsPivot));
+        const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(relativePoints), 44, .058, 12, false), steel);
+        arm.castShadow = true; jaw.add(arm);
+        cylinderBetween(jaw, gripA.clone().sub(forcepsPivot), gripB.clone().sub(forcepsPivot), .108, gripBlue, 18);
+        cylinderBetween(
+          jaw,
+          gripA.clone().lerp(gripB, .06).sub(forcepsPivot),
+          gripA.clone().lerp(gripB, .25).sub(forcepsPivot),
+          .116, gripGold, 18
+        );
+        cylinderBetween(
+          jaw,
+          gripA.clone().lerp(gripB, .9).sub(forcepsPivot),
+          gripA.clone().lerp(gripB, 1).sub(forcepsPivot),
+          .114, gripGold, 18
+        );
+        sphereAt(jaw, tip.clone().sub(forcepsPivot), .045, pinkTip, [1, .8, .8], 16);
+        forceps.add(jaw);
+        return jaw;
+      };
+      const upperJaw = buildForcepsJaw(
+        [new THREE.Vector3(1.98,1.34,.25), new THREE.Vector3(1.47,.99,.2), new THREE.Vector3(.95,.65,.15), new THREE.Vector3(.48,.31,.08), new THREE.Vector3(.03,.015,0)],
+        new THREE.Vector3(1.46,.99,.2), new THREE.Vector3(1.92,1.3,.245), new THREE.Vector3(.03,.015,0)
+      );
+      const lowerJaw = buildForcepsJaw(
+        [new THREE.Vector3(2.02,.2,.25), new THREE.Vector3(1.52,.36,.2), new THREE.Vector3(.95,.65,.15), new THREE.Vector3(.43,.48,.08), new THREE.Vector3(.055,-.07,0)],
+        new THREE.Vector3(1.5,.37,.2), new THREE.Vector3(1.96,.22,.245), new THREE.Vector3(.055,-.07,0)
+      );
+      sphereAt(forceps, forcepsPivot, .115, gripGold, [1,1,.55]);
+      forceps.userData.upperJaw = upperJaw;
+      forceps.userData.lowerJaw = lowerJaw;
+      forceps.userData.jawOpen = .14;
       toolGroups.forceps = forceps;
 
       // Scalpel: sharp belly at local origin, flat steel blade, gold ferrule and teal handle.
@@ -2637,13 +2793,1201 @@
       }
     }
 
+    // ================================================================
+    // V2.0 Core Gameplay: click-to-clamp, springy wiggle, upward pull,
+    // single-flight tooth extraction, showcase and tray landing.
+    // ================================================================
+    const V2_CONFIG = {
+      scalpelScale: .66,
+      scalpelRest: new THREE.Vector3(3.62, -.74, .78),
+      cutPlaneZ: .68,
+      cutRadius: .068,
+      requiredCutLength: .86,
+      requiredCutSpan: .70,
+      requiredCenterDistance: .36,
+      flapOpenDuration: 1.22,
+      flapOpenAngle: .86,
+      clampDuration: .62,
+      forcepsPark: new THREE.Vector3(4.32, -1.02, .56),
+      forcepsClampOffset: new THREE.Vector3(0, .065, .35),
+      forcepsScale: .68,
+      jawOpen: .155,
+      jawClamped: -.026,
+      baseEnergy: 100,
+      energyPerLevel: 16,
+      maxEnergy: 180,
+      desktopLiftGoal: 150,
+      mobileLiftGoal: 96,
+      extractionApex: new THREE.Vector3(.32, .34, 2.38),
+      extractionLanding: new THREE.Vector3(.32, -.54, 2.49),
+      trayPosition: new THREE.Vector3(.32, -1.48, 2.27),
+      apexTime: .56,
+      showcaseEnd: 1.12,
+      landingTime: 1.58,
+      settleTime: 1.86,
+      cardTime: 1.64,
+      extractionSound: "pop",
+      traySound: "tray",
+      clampSound: "clamp"
+    };
+    window.DENTAL_V2_CONFIG = V2_CONFIG;
+    const V2 = {
+      phase: "scalpel",
+      activeTool: "scalpel",
+      progressMode: "cut",
+      cutProgress: 0,
+      level: 1,
+      requiredEnergy: V2_CONFIG.baseEnergy,
+      energy: 0,
+      loosening: 0,
+      pointerId: null,
+      pointerDown: false,
+      pointerX: 0,
+      pointerY: 0,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragLastX: 0,
+      dragLastY: 0,
+      clampT: 0,
+      clampStartPos: new THREE.Vector3(),
+      clampStartRot: 0,
+      clampSoundPlayed: false,
+      lastStrainAt: 0,
+      lastBloodAt: 0,
+      startedAt: null,
+      finishedAt: null,
+      gumKick: 0,
+      jawOpen: V2_CONFIG.jawOpen,
+      cut: {
+        active: false,
+        pointerId: null,
+        path: [],
+        screenPath: [],
+        length: 0,
+        sinceBuild: 0,
+        sinceFx: 0,
+        lastX: 0,
+        lastY: 0,
+        lastWorld: new THREE.Vector3(),
+        span: 0
+      },
+      scalpel: {
+        target: V2_CONFIG.scalpelRest.clone(),
+        pos: V2_CONFIG.scalpelRest.clone(),
+        previousX: 0,
+        tilt: 0
+      },
+      flaps: null,
+      openingT: 0,
+      tooth: {
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        rot: new THREE.Euler(0, 0, -0.1),
+        angularVel: new THREE.Vector3()
+      },
+      extraction: null,
+      uiPercent: -1,
+      uiPhase: ""
+    };
+    let v2Tray = null;
+    const v2ScreenTemp = new THREE.Vector3();
+    const v2ClampPosTemp = new THREE.Vector3();
+
+    function createV2Tray() {
+      if (v2Tray || !mouthGroup) return v2Tray;
+      v2Tray = new THREE.Group();
+      v2Tray.name = "V2_ExtractionTray";
+      v2Tray.position.copy(V2_CONFIG.trayPosition);
+      v2Tray.visible = false;
+      const trayMetal = new THREE.MeshPhysicalMaterial({ color: 0xb7c6c8, metalness: .88, roughness: .20, clearcoat: .4, envMapIntensity: 1.25 });
+      const trayInner = new THREE.MeshPhysicalMaterial({ color: 0x71868a, metalness: .82, roughness: .26, envMapIntensity: 1.0 });
+      const dish = sphereAt(v2Tray, new THREE.Vector3(0, 0, 0), 1, trayMetal, [1.43, .33, .15], 40);
+      const inset = sphereAt(v2Tray, new THREE.Vector3(0, .015, .06), 1, trayInner, [1.26, .255, .09], 36);
+      const rim = new THREE.Mesh(new THREE.TubeGeometry(makeEllipseCurve(1.37, .305, .115), 96, .055, 10, true), trayMetal);
+      rim.castShadow = true; rim.receiveShadow = true;
+      dish.castShadow = false; inset.castShadow = false;
+      v2Tray.add(rim);
+      mouthGroup.add(v2Tray);
+      return v2Tray;
+    }
+
+    function v2ApplyJaw(openAmount) {
+      const forceps = toolGroups.forceps;
+      if (!forceps) return;
+      V2.jawOpen = openAmount;
+      forceps.userData.jawOpen = openAmount;
+      forceps.userData.upperJaw.rotation.z = -openAmount;
+      forceps.userData.lowerJaw.rotation.z = openAmount;
+    }
+
+    function v2RequiredEnergy() {
+      return Math.min(V2_CONFIG.maxEnergy, V2_CONFIG.baseEnergy + (V2.level - 1) * V2_CONFIG.energyPerLevel);
+    }
+
+    function v2EnergyScale() {
+      return Math.max(.66, 1 - Math.min(5, V2.level - 1) * .065);
+    }
+
+    function v2LiftGoal() {
+      return sceneEl.clientWidth < 700 ? V2_CONFIG.mobileLiftGoal : V2_CONFIG.desktopLiftGoal;
+    }
+
+    function v2SetGesture(mode) {
+      const icons = {
+        select: actions.select,
+        cut: actions.cut,
+        opening: actions.cut,
+        clamp: actions.select,
+        wiggle: actions.drag,
+        pull: actions.pull,
+        complete: actions.polish
+      };
+      const copy = {
+        select: "点击右下智齿 · 牙钳会自动夹紧",
+        cut: "按住手术刀，从牙龈上方划到下方，拖出贯穿中央的切口",
+        opening: "切口已贯穿 · 牙龈正沿切口向两侧连续翻开",
+        forceps: "智齿已暴露 · 点击智齿后牙钳自动靠近并夹紧",
+        clamp: "牙钳自动靠近并夹紧 · 保持按住可直接开始",
+        wiggle: "按住牙冠左右晃动 · 向上拖拽产生拔出位移",
+        pull: "继续左右晃并向上拉 · 松动越高晃动越大",
+        complete: "完整智齿已落入托盘 · 可进入下一关"
+      };
+      gestureText.textContent = copy[mode] || copy.select;
+      gestureIcon.innerHTML = icons[mode] || actions.select;
+    }
+
+    function v2UpdateProgress(force = false) {
+      const ratio = V2.progressMode === "cut" ? V2.cutProgress : V2.loosening;
+      const percent = Math.floor(clamp(ratio, 0, 1) * 100 + .0001);
+      if (!force && percent === V2.uiPercent) return;
+      V2.uiPercent = percent;
+      const cutMode = V2.progressMode === "cut";
+      progressLabel.textContent = cutMode ? "牙龈切开" : "松动度";
+      progressBar.setAttribute("aria-label", cutMode ? "牙龈切开进度" : "牙齿松动度");
+      document.body.classList.toggle("is-loosen-phase", !cutMode);
+      progressValue.textContent = `${percent}%`;
+      progressFill.style.width = `${percent}%`;
+      progressFill.classList.toggle("has-value", percent > 0);
+      progressBar.setAttribute("aria-valuenow", String(percent));
+      document.documentElement.dataset.v2Progress = String(percent);
+      document.documentElement.dataset.v2ProgressMode = V2.progressMode;
+    }
+
+    function v2SetCard(state, title, description) {
+      if (!forcepsButton) return;
+      forcepsButton.classList.toggle("is-locked", state === "locked");
+      forcepsButton.classList.toggle("is-clamped", state === "clamped" || state === "pulling");
+      forcepsButton.classList.toggle("is-clamping", state === "clamping");
+      forcepsButton.classList.toggle("is-pulling", state === "pulling");
+      forcepsButton.classList.remove("is-complete");
+      forcepsButton.classList.toggle("is-active", state === "clamped" || state === "pulling" || state === "clamping" || state === "active");
+      forcepsButton.setAttribute("aria-pressed", String(state === "clamped" || state === "pulling"));
+      forcepsButton.setAttribute("aria-disabled", String(state === "locked"));
+      forcepsDescription.textContent = description;
+      forcepsStateText.textContent = title;
+    }
+
+    function v2SetScalpelCard(state, description, title) {
+      if (!scalpelButton) return;
+      scalpelButton.classList.toggle("is-active", state === "active" || state === "cutting" || state === "opening");
+      scalpelButton.classList.toggle("is-complete", state === "complete");
+      scalpelButton.classList.remove("is-locked", "is-clamping", "is-pulling", "is-clamped");
+      scalpelButton.setAttribute("aria-pressed", String(state !== "complete"));
+      scalpelDescription.textContent = description;
+      scalpelStateText.textContent = title;
+      scalpelState.style.opacity = "1";
+    }
+
+    function v2SetScaleCopy(left, middle, right) {
+      const spans = document.querySelectorAll(".progress-scale span");
+      if (spans.length >= 3) {
+        spans[0].textContent = left;
+        spans[1].textContent = middle;
+        spans[2].textContent = right;
+      }
+    }
+
+    function v2ApplyPhaseUI(forceCoach = false) {
+      const phase = V2.phase;
+      if (!forceCoach && V2.uiPhase === phase) return;
+      V2.uiPhase = phase;
+      document.documentElement.dataset.v2Phase = phase;
+      sceneEl.classList.toggle("v2-pulling", phase === "pulling");
+      sceneEl.classList.toggle("v2-extracting", phase === "extracting" || phase === "success");
+      if (phase === "scalpel") {
+        V2.progressMode = "cut"; V2.uiPercent = -1; V2.activeTool = "scalpel";
+        v2SetScaleCopy("牙龈完整包裹", "拖出连续切口", "翻瓣暴露");
+        targetTagText.textContent = "智齿 · 被牙龈包裹";
+        setStage("选择手术刀", "unlocked");
+        setCoach("按住手术刀，从牙龈上方拖到下方，划出一道贯穿中央的切口", { icon: "3" });
+        v2SetCard("locked", "未解锁", "先切开牙龈并翻开");
+        v2SetScalpelCard("active", "按住拖刀切开牙龈 · 翻开后暴露智齿", "待下刀");
+        v2SetGesture("cut");
+        v2UpdateProgress(true);
+      } else if (phase === "cutting") {
+        V2.progressMode = "cut";
+        targetTagText.textContent = "正在切开牙龈…";
+        setStage("正在切开牙龈", "active");
+        setCoach("保持按住拖动：刀尖正在真实切开牙龈网格，不能只点一下", { icon: "3" });
+        v2SetCard("locked", "未解锁", "继续拖刀完成切口");
+        v2SetScalpelCard("cutting", "正在沿刀路切开牙龈组织", "切割中");
+        v2SetGesture("cut");
+      } else if (phase === "opening") {
+        V2.progressMode = "cut"; V2.cutProgress = 1; V2.uiPercent = -1;
+        targetTagText.textContent = "切口贯穿 · 牙龈翻瓣中";
+        setStage("牙龈翻瓣中", "active");
+        setCoach("切口已贯穿牙龈，左右组织正沿切口向两侧连续翻开，智齿逐渐暴露…", { icon: "3" });
+        v2SetCard("locked", "未解锁", "等待牙龈完全翻开");
+        v2SetScalpelCard("opening", "切口完成 · 牙龈翻瓣中", "翻瓣中");
+        v2SetGesture("opening");
+        v2UpdateProgress(true);
+      } else if (phase === "forcepsReady") {
+        V2.progressMode = "loosen"; V2.uiPercent = -1; V2.activeTool = "forceps";
+        v2SetScaleCopy("牙钳已解锁", "左右晃 · 向上拔", "自动脱位");
+        targetTagText.textContent = "智齿已暴露 · 点击自动夹紧";
+        setStage("牙龈已翻开", "unlocked");
+        setCoach("智齿已暴露！点击智齿，牙钳会自动靠近并夹紧", { icon: "2" });
+        v2SetCard("active", "已解锁", "点击智齿后自动夹紧");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("forceps");
+        v2UpdateProgress(true);
+      } else if (phase === "clamping") {
+        targetTagText.textContent = "牙钳自动靠近中…";
+        setStage("牙钳夹紧中", "active");
+        setCoach("牙钳正在自动靠近智齿并完成夹紧…", { icon: "2" });
+        v2SetCard("clamping", "夹紧中", "自动靠近并锁住牙冠");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("clamp");
+      } else if (phase === "ready") {
+        targetTagText.textContent = "牙钳已夹紧 · 按住拖动";
+        setStage("已夹紧 · 开始拖动", "unlocked");
+        setCoach("牙钳已夹紧！按住牙冠：左右晃动增加松动，向上拖拽往外拔", { icon: "2" });
+        v2SetCard("clamped", "已夹紧", "按住智齿左右晃 / 向上拔");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("wiggle");
+      } else if (phase === "pulling") {
+        targetTagText.textContent = "正在拔出 · 左右晃 + 向上";
+        setStage("正在拔牙", "active");
+        setCoach("保持按住！左右大幅晃动，同时向上拉；越松晃动越大", { icon: "2" });
+        v2SetCard("pulling", "拔出中", "左右晃动 + 向上拖拽");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("pull");
+      } else if (phase === "extracting") {
+        targetTagText.textContent = "临界脱位 · 自动弹出";
+        setStage("自动弹出中", "active");
+        setCoach("啵——临界值达到，智齿正在自动弹出并落入托盘！", { icon: "✓" });
+        v2SetCard("clamped", "脱位", "拔出动画播放中");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("pull");
+      } else if (phase === "success") {
+        targetTagText.textContent = "完整智齿已拔出";
+        setStage("拔除成功", "unlocked");
+        setCoach("完整智齿已落入口腔托盘，准备进入下一关", { icon: "✓" });
+        v2SetCard("clamped", "完成", "完整智齿已拔出");
+        v2SetScalpelCard("complete", "牙龈已翻开", "已完成");
+        v2SetGesture("complete");
+      }
+    }
+
+    function v2ReleasePointer() {
+      if (V2.pointerId !== null) {
+        try { if (canvas.hasPointerCapture(V2.pointerId)) canvas.releasePointerCapture(V2.pointerId); } catch (e) {}
+      }
+      V2.pointerId = null;
+      V2.pointerDown = false;
+    }
+
+    function v2DisposeFlaps() {
+      if (!V2.flaps) return;
+      [V2.flaps.pos, V2.flaps.neg].forEach(flap => {
+        if (!flap) return;
+        mouthGroup.remove(flap.pivot);
+        flap.mesh.geometry.dispose();
+        flap.material.dispose();
+      });
+      V2.flaps = null;
+      V2.openingT = 0;
+    }
+
+    function v2ResetGame(options = {}) {
+      clearTimeout(successTimer); clearTimeout(toastTimer); clearTimeout(coachTimer);
+      successTimer = 0;
+      if (!options.silent) toast.classList.remove("is-visible");
+      v2ReleasePointer();
+      if (options.next) V2.level++;
+      state.runNumber = V2.level;
+      V2.requiredEnergy = v2RequiredEnergy();
+      V2.energy = 0; V2.loosening = 0;
+      V2.cutProgress = 0; V2.progressMode = "cut";
+      V2.phase = "scalpel"; V2.activeTool = "scalpel"; V2.uiPhase = ""; V2.uiPercent = -1;
+      V2.cut.active = false; V2.cut.pointerId = null; V2.cut.path.length = 0; V2.cut.screenPath.length = 0;
+      V2.cut.length = 0; V2.cut.sinceBuild = 0; V2.cut.sinceFx = 0; V2.cut.span = 0;
+      v2DisposeFlaps();
+      V2.clampT = 0; V2.clampSoundPlayed = false;
+      V2.lastStrainAt = 0; V2.lastBloodAt = 0;
+      V2.startedAt = null; V2.finishedAt = null;
+      V2.gumKick = 0;
+      V2.extraction = null;
+      V2.tooth.pos.copy(targetBasePos);
+      V2.tooth.vel.set(0, 0, 0);
+      V2.tooth.rot.set(0, 0, targetBaseRot);
+      V2.tooth.angularVel.set(0, 0, 0);
+
+      state.gameState = "playing"; state.progress = 0; state.needsPull = false; state.activeTool = null;
+      state.shake = 0; state.working = false; state.incised = false;
+      state.drag = null; state.cut = null; state.pry = null; state.pull = null;
+      successCard.hidden = true;
+      sceneEl.classList.remove("is-extracting", "v2-pulling", "v2-extracting");
+      fxLayer.replaceChildren();
+      clearCutTrail();
+      setWorking(false);
+      targetTag.classList.remove("is-open");
+      targetTag.style.opacity = "";
+      targetTagText.textContent = "智齿 · 被牙龈包裹";
+      document.documentElement.dataset.v2Progress = "0";
+      document.documentElement.dataset.v2Level = String(V2.level);
+
+      if (targetTooth) {
+        targetTooth.position.copy(targetBasePos);
+        targetTooth.rotation.set(0, 0, targetBaseRot);
+        targetTooth.scale.setScalar(1.14);
+        targetTooth.visible = false;
+      }
+      if (gumCapMesh) {
+        gumCapCells.forEach(cell => { cell.removed = false; });
+        rebuildCuttableGumCap();
+        gumCapMesh.visible = true;
+        if (gumCapMat) {
+          gumCapMat.opacity = .98;
+          gumCapMat.emissiveIntensity = .055;
+        }
+      }
+      if (targetFlap) {
+        targetFlap.visible = true;
+        targetFlap.position.copy(targetFlap.userData.basePosition);
+        targetFlap.scale.copy(targetFlap.userData.baseScale);
+        targetFlap.rotation.set(0, 0, 0);
+        targetFlap.userData.material.opacity = .98;
+        targetFlap.userData.material.emissiveIntensity = .06;
+      }
+      if (targetBed) {
+        targetBed.visible = true;
+        targetBed.scale.set(1.04, .64, .30);
+      }
+      if (bloodMaterial) {
+        bloodMaterial.opacity = 0; bloodDripMaterial.opacity = 0;
+        bloodPoolGroup.scale.setScalar(.85);
+      }
+      bloodDrips.forEach(drip => { drip.visible = false; drip.scale.y = .01; });
+      const glow = mouthGroup?.getObjectByName("targetGlow");
+      if (glow) glow.visible = false;
+
+      if (toolRoot) {
+        toolRoot.visible = true;
+        toolRoot.position.copy(V2_CONFIG.scalpelRest);
+        toolRoot.rotation.set(0, 0, -.12);
+        toolRoot.scale.set(V2_CONFIG.scalpelScale, V2_CONFIG.scalpelScale, V2_CONFIG.scalpelScale);
+      }
+      V2.scalpel.target.copy(V2_CONFIG.scalpelRest);
+      V2.scalpel.pos.copy(V2_CONFIG.scalpelRest);
+      V2.scalpel.tilt = -.12;
+      if (toolGroups.elevator) toolGroups.elevator.visible = false;
+      if (toolGroups.drill) toolGroups.drill.visible = true;
+      if (toolGroups.forceps) toolGroups.forceps.visible = false;
+      v2ApplyJaw(V2_CONFIG.jawOpen);
+
+      if (v2Tray) {
+        v2Tray.visible = false;
+        v2Tray.position.copy(V2_CONFIG.trayPosition);
+        v2Tray.scale.set(1, 1, 1);
+        v2Tray.rotation.set(0, 0, 0);
+      }
+      v2UpdateProgress(true);
+      v2ApplyPhaseUI(true);
+      if (!options.keepFocus) document.activeElement?.blur?.();
+    }
+
+    function v2HitGumCap(clientX, clientY) {
+      if (!gumCapMesh || !gumCapMesh.visible) return false;
+      const ndc = setPointerNDC(clientX, clientY);
+      raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+      if (raycaster.intersectObject(gumCapMesh, false).length) return true;
+      const s = worldToLocalScreen(new THREE.Vector3(3.36, -.70, .24));
+      const rect = sceneEl.getBoundingClientRect();
+      const coarse = window.matchMedia?.("(pointer: coarse)")?.matches || sceneEl.clientWidth < 700;
+      const radius = coarse ? 116 : 88;
+      return Math.hypot((clientX - rect.left) - s.x, (clientY - rect.top) - s.y) <= radius;
+    }
+
+    function v2UpdateScalpelTarget(clientX, clientY) {
+      const point = pointerOnPlane(clientX, clientY, V2_CONFIG.cutPlaneZ);
+      V2.scalpel.target.set(
+        clamp(point.x, 2.64, 4.08),
+        clamp(point.y, -1.36, -.06),
+        .79
+      );
+    }
+
+    function v2MarkCutSegment(from, to) {
+      const ax = from.x - 3.36, ay = from.y + .70;
+      const bx = to.x - 3.36, by = to.y + .70;
+      let changed = 0;
+      gumCapCells.forEach(cell => {
+        if (cell.removed) return;
+        if (distanceToSegment2D(cell.x, cell.y, ax, ay, bx, by) <= V2_CONFIG.cutRadius) {
+          cell.removed = true;
+          changed++;
+        }
+      });
+      if (changed && targetTooth) targetTooth.visible = true;
+      if (changed) {
+        V2.cut.dirty = true;
+        spawnSparksFromWorld(to, 1);
+      }
+      return changed;
+    }
+
+    function spawnSparksFromWorld(worldPoint, count = 2) {
+      const s = worldToLocalScreen(worldPoint);
+      const rect = sceneEl.getBoundingClientRect();
+      const x = rect.left + s.x, y = rect.top + s.y;
+      spawnBlood(x, y, count, .42);
+      spawnSparks(x, y, ["#a10a1b", "#ed4054", "#64030c", "#ffd2d2"], count + 1, 20);
+    }
+
+    function v2ComputeCutProgress() {
+      const lengthRatio = V2.cut.length / V2_CONFIG.requiredCutLength;
+      const spanRatio = V2.cut.span / V2_CONFIG.requiredCutSpan;
+      return clamp(Math.min(lengthRatio, spanRatio), 0, 1);
+    }
+
+    function v2CutCenterDistance(path) {
+      let minimum = Infinity;
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1], b = path[i];
+        minimum = Math.min(minimum, distanceToSegment2D(0, 0, a.x - 3.36, a.y + .70, b.x - 3.36, b.y + .70));
+      }
+      return minimum;
+    }
+
+    function v2StartScalpelCut(event) {
+      if (V2.phase !== "scalpel" || !v2HitGumCap(event.clientX, event.clientY)) return;
+      const world = pointerOnPlane(event.clientX, event.clientY, V2_CONFIG.cutPlaneZ);
+      V2.pointerId = event.pointerId;
+      V2.pointerDown = true;
+      v2StorePointer(event);
+      try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
+      V2.cut.active = true;
+      V2.cut.pointerId = event.pointerId;
+      V2.cut.path.length = 0;
+      V2.cut.screenPath.length = 0;
+      V2.cut.path.push(world.clone());
+      V2.cut.screenPath.push({ x: event.clientX, y: event.clientY });
+      V2.cut.lastWorld.copy(world);
+      V2.cut.lastX = event.clientX; V2.cut.lastY = event.clientY;
+      V2.cut.length = 0; V2.cut.span = 0; V2.cut.sinceBuild = 0; V2.cut.sinceFx = 0;
+      V2.cut.dirty = false;
+      V2.cutProgress = 0; V2.progressMode = "cut"; V2.uiPercent = -1;
+      V2.phase = "cutting";
+      clearCutTrail();
+      appendCutPoint(world);
+      v2UpdateScalpelTarget(event.clientX, event.clientY);
+      if (V2.startedAt === null) V2.startedAt = performance.now();
+      playSfx("cutTick"); vibrate(4);
+      v2ApplyPhaseUI(true);
+      v2UpdateProgress(true);
+      event.preventDefault();
+    }
+
+    function v2UpdateScalpelCut(event) {
+      if (!V2.cut.active || event.pointerId !== V2.cut.pointerId) return;
+      v2StorePointer(event);
+      v2UpdateScalpelTarget(event.clientX, event.clientY);
+      const dx = event.clientX - V2.cut.lastX, dy = event.clientY - V2.cut.lastY;
+      const distPx = Math.hypot(dx, dy);
+      if (distPx < .65) { event.preventDefault(); return; }
+      const world = pointerOnPlane(event.clientX, event.clientY, V2_CONFIG.cutPlaneZ);
+      const segLength = V2.cut.lastWorld.distanceTo(world);
+      if (segLength < .002) { event.preventDefault(); return; }
+      const first = V2.cut.path[0];
+      V2.cut.lastX = event.clientX; V2.cut.lastY = event.clientY;
+      V2.cut.length += segLength;
+      V2.cut.span = Math.max(V2.cut.span, Math.hypot(world.x - first.x, world.y - first.y));
+      v2MarkCutSegment(V2.cut.lastWorld, world);
+      V2.cut.lastWorld.copy(world);
+      V2.cut.path.push(world.clone());
+      V2.cut.screenPath.push({ x: event.clientX, y: event.clientY });
+      V2.cut.sinceBuild += segLength;
+      V2.cut.sinceFx += distPx;
+      appendCutPoint(world);
+      if (V2.cut.sinceFx >= 17) {
+        V2.cut.sinceFx = 0;
+        spawnSparksFromWorld(world, 2);
+        playSfx("cutTick"); vibrate(3);
+      }
+      if (V2.cut.dirty && V2.cut.sinceBuild >= .052) {
+        rebuildCuttableGumCap();
+        V2.cut.sinceBuild = 0;
+        V2.cut.dirty = false;
+      }
+      V2.cutProgress = v2ComputeCutProgress();
+      if (v2CutCenterDistance(V2.cut.path) > V2_CONFIG.requiredCenterDistance) {
+        V2.cutProgress = Math.min(V2.cutProgress, .72);
+      }
+      v2UpdateProgress();
+      event.preventDefault();
+    }
+
+    function v2FinishScalpelCut(event) {
+      if (!V2.cut.active) return;
+      if (event && V2.cut.pointerId !== null && event.pointerId !== V2.cut.pointerId) return;
+      if (V2.cut.dirty) {
+        rebuildCuttableGumCap();
+        V2.cut.dirty = false;
+      }
+      const path = V2.cut.path.slice();
+      const length = V2.cut.length;
+      const span = V2.cut.span;
+      const centerDistance = v2CutCenterDistance(path);
+      const qualified = length >= V2_CONFIG.requiredCutLength
+        && span >= V2_CONFIG.requiredCutSpan
+        && centerDistance <= V2_CONFIG.requiredCenterDistance;
+      V2.cut.active = false;
+      V2.cut.pointerId = null;
+      v2ReleasePointer();
+      if (qualified) {
+        v2BeginFlapOpening(path);
+      } else {
+        V2.phase = "scalpel";
+        V2.cutProgress = 0; V2.uiPercent = -1;
+        clearCutTrail();
+        v2ApplyPhaseUI(true);
+        v2UpdateProgress(true);
+        setCoach("切口还不够：请从牙龈上方拖到下方，划出约 80 像素、经过中央的连续切口", { warn: true, icon: "3" });
+        showToast("切口太短或偏离中央，牙龈还不会翻开", "warn");
+        playSfx("denied");
+      }
+    }
+
+    function v2CreateGumFlap(cells, side, tangent, normal, baseLine) {
+      if (!cells.length) return null;
+      let signedMin = Infinity, signedMax = -Infinity;
+      cells.forEach(cell => {
+        const value = (cell.x - baseLine.x) * normal.x + (cell.y - baseLine.y) * normal.y;
+        signedMin = Math.min(signedMin, value);
+        signedMax = Math.max(signedMax, value);
+      });
+      const hingeSigned = side > 0 ? signedMax : signedMin;
+      const hinge = new THREE.Vector3(baseLine.x + normal.x * hingeSigned, baseLine.y + normal.y * hingeSigned, 0);
+      const pivot = new THREE.Group();
+      pivot.name = side > 0 ? "V2_GumFlap_Positive" : "V2_GumFlap_Negative";
+      pivot.position.set(3.36 + hinge.x, -.70 + hinge.y, 0);
+      const material = gumCapMat.clone();
+      material.opacity = .98;
+      material.emissiveIntensity = .06;
+      material.transparent = true;
+      const mesh = new THREE.Mesh(buildMergedCapGeometry(cells), material);
+      mesh.position.set(-hinge.x, -hinge.y, 0);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      pivot.add(mesh);
+      mouthGroup.add(pivot);
+      return {
+        pivot, mesh, material,
+        axis: new THREE.Vector3(tangent.x, tangent.y, 0).normalize(),
+        normal: normal.clone(),
+        side, hinge: hinge.clone()
+      };
+    }
+
+    function v2BeginFlapOpening(path) {
+      if (path.length < 2) return;
+      let a = path[0], b = path[path.length - 1];
+      if (a.distanceTo(b) < .22) {
+        let best = .0;
+        path.forEach(point => point.distanceTo(a) > best && (best = point.distanceTo(a), b = point));
+      }
+      const tangent = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
+      const normal = new THREE.Vector2(-tangent.y, tangent.x);
+      const aLocal = new THREE.Vector2(a.x - 3.36, a.y + .70);
+      const projection = -(aLocal.x * tangent.x + aLocal.y * tangent.y);
+      const baseLine = new THREE.Vector2(aLocal.x + tangent.x * projection, aLocal.y + tangent.y * projection);
+      const posCells = [], negCells = [];
+      gumCapCells.forEach(cell => {
+        if (cell.removed) return;
+        const signed = (cell.x - baseLine.x) * normal.x + (cell.y - baseLine.y) * normal.y;
+        if (Math.abs(signed) < .052) {
+          cell.removed = true;
+          return;
+        }
+        if (signed > 0) posCells.push(cell);
+        else negCells.push(cell);
+      });
+      const baseVec = new THREE.Vector3(baseLine.x, baseLine.y, 0);
+      const posFlap = v2CreateGumFlap(posCells, 1, tangent, normal, baseVec);
+      const negFlap = v2CreateGumFlap(negCells, -1, tangent, normal, baseVec);
+      if (!posFlap && !negFlap) return;
+      gumCapMesh.visible = false;
+      targetTooth.visible = true;
+      V2.flaps = { pos: posFlap, neg: negFlap, open: 0, tangent, normal, baseLine };
+      V2.openingT = 0;
+      V2.phase = "opening";
+      V2.progressMode = "cut";
+      V2.cutProgress = 1; V2.uiPercent = -1;
+      V2.cut.active = false; V2.cut.pointerId = null;
+      clearCutTrail();
+      state.shake = Math.max(state.shake, .34);
+      playSfx("cutDone"); vibrate([10, 18, 10]);
+      const s = worldToLocalScreen(a);
+      spawnFloatPoint("切口贯穿 · 牙龈翻开", s.x, s.y - 20);
+      v2ApplyPhaseUI(true);
+      v2UpdateProgress(true);
+    }
+
+    function v2UpdateGumFlaps(dt) {
+      if (!V2.flaps) return;
+      if (V2.phase === "opening") {
+        V2.openingT = clamp(V2.openingT + dt / V2_CONFIG.flapOpenDuration, 0, 1);
+        V2.flaps.open = easeInOut(V2.openingT);
+      }
+      const open = V2.flaps.open;
+      [V2.flaps.pos, V2.flaps.neg].forEach(flap => {
+        if (!flap) return;
+        const angle = -flap.side * open * V2_CONFIG.flapOpenAngle;
+        flap.pivot.quaternion.setFromAxisAngle(flap.axis, angle);
+        flap.pivot.position.set(
+          3.36 + flap.hinge.x + flap.normal.x * flap.side * open * .035,
+          -.70 + flap.hinge.y + flap.normal.y * flap.side * open * .035,
+          open * .035
+        );
+        flap.material.emissiveIntensity = .06 + open * .025;
+      });
+      if (targetFlap) {
+        targetFlap.position.copy(targetFlap.userData.basePosition);
+        targetFlap.position.y -= open * .035;
+        targetFlap.scale.copy(targetFlap.userData.baseScale);
+        targetFlap.scale.y *= 1 - open * .09;
+        targetFlap.userData.material.emissiveIntensity = .06 + open * .035;
+      }
+      const socket = mouthGroup?.getObjectByName("V2_GumSocketBed");
+      if (socket) {
+        socket.material.color.setRGB(
+          lerp(.788, .43, open),
+          lerp(.361, .035, open),
+          lerp(.459, .055, open)
+        );
+        socket.material.emissiveIntensity = .045 + open * .13;
+      }
+      if (bloodMaterial) {
+        bloodMaterial.opacity += (open * .34 - bloodMaterial.opacity) * Math.min(1, dt * 4.5);
+        bloodDripMaterial.opacity += (open * .28 - bloodDripMaterial.opacity) * Math.min(1, dt * 3.5);
+        bloodPoolGroup.scale.setScalar(.85 + open * .08);
+      }
+      if (V2.phase === "opening" && V2.openingT >= 1) {
+        V2.phase = "forcepsReady";
+        V2.activeTool = "forceps";
+        V2.progressMode = "loosen";
+        V2.uiPercent = -1;
+        if (toolRoot) {
+          toolRoot.visible = true;
+          toolRoot.position.copy(V2_CONFIG.forcepsPark);
+          toolRoot.rotation.set(0, 0, -.08);
+          toolRoot.scale.set(V2_CONFIG.forcepsScale, V2_CONFIG.forcepsScale, V2_CONFIG.forcepsScale);
+        }
+        if (toolGroups.drill) toolGroups.drill.visible = false;
+        if (toolGroups.forceps) toolGroups.forceps.visible = true;
+        v2ApplyJaw(V2_CONFIG.jawOpen);
+        state.shake = Math.max(state.shake, .28);
+        playSfx("unlock"); vibrate([12, 22, 12]);
+        showToast("牙龈已经向两侧翻开，智齿暴露！点击智齿自动夹紧", "success");
+        v2ApplyPhaseUI(true);
+        v2UpdateProgress(true);
+      }
+    }
+
+    function v2UpdateScalpel(dt) {
+      if (!toolRoot) return;
+      if (V2.phase === "opening") {
+        toolRoot.visible = false;
+        return;
+      }
+      if (V2.phase !== "scalpel" && V2.phase !== "cutting") return;
+      toolRoot.visible = true;
+      if (toolGroups.drill) toolGroups.drill.visible = true;
+      if (toolGroups.forceps) toolGroups.forceps.visible = false;
+      toolRoot.scale.set(V2_CONFIG.scalpelScale, V2_CONFIG.scalpelScale, V2_CONFIG.scalpelScale);
+      const k = 1 - Math.exp(-dt * 20);
+      const previousX = V2.scalpel.pos.x;
+      V2.scalpel.pos.lerp(V2.scalpel.target, k);
+      const velocityX = (V2.scalpel.pos.x - previousX) / Math.max(dt, .001);
+      const targetTilt = clamp(-velocityX * .045, -.34, .16) + (V2.cut.active ? -.08 : -.02);
+      V2.scalpel.tilt = lerp(V2.scalpel.tilt, targetTilt, 1 - Math.exp(-dt * 16));
+      toolRoot.position.copy(V2.scalpel.pos);
+      toolRoot.rotation.z = V2.scalpel.tilt;
+    }
+
+    function v2BeginClamp() {
+      if (V2.phase !== "forcepsReady") return;
+      V2.phase = "clamping";
+      V2.clampT = 0;
+      V2.clampSoundPlayed = false;
+      V2.clampStartPos.copy(toolRoot.position);
+      V2.clampStartRot = toolRoot.rotation.z;
+      if (V2.startedAt === null) V2.startedAt = performance.now();
+      playSfx("select");
+      v2ApplyPhaseUI(true);
+    }
+
+    function v2BeginPull() {
+      if (V2.phase !== "ready" || !V2.pointerDown) return;
+      V2.phase = "pulling";
+      V2.dragStartX = V2.pointerX; V2.dragStartY = V2.pointerY;
+      V2.dragLastX = V2.pointerX; V2.dragLastY = V2.pointerY;
+      playSfx("creak"); vibrate(5);
+      v2ApplyPhaseUI(true);
+    }
+
+    function v2HitTooth(clientX, clientY) {
+      const ndc = setPointerNDC(clientX, clientY);
+      raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+      if (targetCollider && raycaster.intersectObject(targetCollider, false).length) return true;
+      const s = worldToLocalScreen(targetTooth ? targetTooth.position : targetBasePos);
+      const rect = sceneEl.getBoundingClientRect();
+      const coarse = window.matchMedia?.("(pointer: coarse)")?.matches || sceneEl.clientWidth < 700;
+      const radius = coarse ? 88 : 66;
+      return Math.hypot((clientX - rect.left) - s.x, (clientY - rect.top) - s.y) <= radius;
+    }
+
+    function v2StorePointer(event) {
+      V2.pointerX = event.clientX; V2.pointerY = event.clientY;
+    }
+
+    function v2PointerDown(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      v2StorePointer(event);
+      if (V2.phase === "scalpel") {
+        if (v2HitGumCap(event.clientX, event.clientY)) v2StartScalpelCut(event);
+        else {
+          showToast("请把手术刀放在鼓起的牙龈上再划开", "warn");
+        setCoach("按住手术刀，从牙龈上方划到下方，划出经过中央的连续切口", { warn: true, icon: "3" });
+          playSfx("denied");
+        }
+        return;
+      }
+      if (V2.phase === "cutting" || V2.phase === "opening" || V2.phase === "clamping" || V2.phase === "pulling" || V2.phase === "extracting" || V2.phase === "success") return;
+      if (!v2HitTooth(event.clientX, event.clientY)) {
+        if (V2.phase === "forcepsReady" || V2.phase === "ready") {
+          showToast("点击已经暴露的智齿，牙钳会自动夹紧", "warn");
+          setCoach(V2.phase === "ready" ? "按住牙冠左右晃动并向上拉" : "请点击牙龈翻开后露出的那颗智齿", { warn: true, icon: "2" });
+          playSfx("denied");
+        }
+        return;
+      }
+      V2.pointerId = event.pointerId;
+      V2.pointerDown = true;
+      try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
+      if (V2.phase === "forcepsReady") {
+        v2BeginClamp();
+      } else if (V2.phase === "ready") {
+        v2BeginPull();
+      }
+      event.preventDefault();
+    }
+
+    function v2PointerMove(event) {
+      if (V2.phase === "scalpel" || V2.phase === "cutting") {
+        v2UpdateScalpelTarget(event.clientX, event.clientY);
+        if (V2.phase === "cutting" && V2.cut.active) v2UpdateScalpelCut(event);
+        return;
+      }
+      if (event.pointerId !== V2.pointerId) return;
+      v2StorePointer(event);
+      if (V2.phase === "clamping" || !V2.pointerDown) {
+        event.preventDefault();
+        return;
+      }
+      if (V2.phase !== "pulling") return;
+      const dx = event.clientX - V2.dragLastX;
+      const dy = event.clientY - V2.dragLastY;
+      V2.dragLastX = event.clientX; V2.dragLastY = event.clientY;
+      const absX = Math.abs(dx), absY = Math.abs(dy);
+      if (absX + absY < .15) { event.preventDefault(); return; }
+      const gainPx = absX * .105 + absY * .038 + Math.max(0, -dy) * .125;
+      V2.energy = Math.min(V2.requiredEnergy, V2.energy + gainPx * v2EnergyScale());
+      V2.loosening = V2.energy / V2.requiredEnergy;
+      const now = performance.now();
+      state.shake = Math.max(state.shake, clamp((absX + absY) / 420, 0, .14) * (.35 + V2.loosening));
+      if (now - V2.lastStrainAt > 120 && gainPx > 1.2) {
+        V2.lastStrainAt = now;
+        playSfx("creak");
+        vibrate(5);
+        if (now - V2.lastBloodAt > 170) {
+          V2.lastBloodAt = now;
+          const s = worldToLocalScreen(targetTooth.position);
+          const rect = sceneEl.getBoundingClientRect();
+          spawnBlood(rect.left + s.x, rect.top + s.y, 2, .42 + V2.loosening * .35);
+        }
+      }
+      v2UpdateProgress();
+      if (V2.energy >= V2.requiredEnergy) v2StartExtraction();
+      event.preventDefault();
+    }
+
+    function v2PointerUp(event) {
+      if (V2.cut.active && (!event || event.pointerId === V2.cut.pointerId)) {
+        v2FinishScalpelCut(event);
+        return;
+      }
+      if (V2.phase === "opening") return;
+      if (event && V2.pointerId !== null && event.pointerId !== V2.pointerId) return;
+      const wasPulling = V2.phase === "pulling";
+      v2ReleasePointer();
+      if (wasPulling) {
+        V2.phase = "ready";
+        v2ApplyPhaseUI(true);
+        setCoach("牙钳还夹着智齿，松动会保留；再次按住牙冠继续左右晃并向上拔", { icon: "2" });
+      }
+    }
+
+    function v2StartExtraction() {
+      if (V2.phase === "extracting" || V2.phase === "success") return;
+      V2.phase = "extracting";
+      V2.energy = V2.requiredEnergy;
+      V2.loosening = 1;
+      V2.finishedAt = performance.now();
+      V2.gumKick = 1;
+      V2.extraction = {
+        t: 0,
+        startPos: targetTooth.position.clone(),
+        startRot: new THREE.Euler(targetTooth.rotation.x, targetTooth.rotation.y, targetTooth.rotation.z),
+        landed: false,
+        successShown: false
+      };
+      v2ReleasePointer();
+      toolRoot.visible = false;
+      if (v2Tray) {
+        v2Tray.visible = true;
+        v2Tray.position.copy(V2_CONFIG.trayPosition).add(new THREE.Vector3(0, -.28, 0));
+        v2Tray.scale.set(.58, .58, .58);
+      }
+      const s = worldToLocalScreen(targetTooth.position);
+      const rect = sceneEl.getBoundingClientRect();
+      spawnBlood(rect.left + s.x, rect.top + s.y, 34, 1.55);
+      spawnSparks(rect.left + s.x, rect.top + s.y, ["#ff8576", "#a10012", "#e32b3b", "#fff1ec"], 20, 68);
+      spawnFloatPoint("临界脱位！", s.x, s.y - 26);
+      state.shake = 1.45;
+      playSfx(window.DENTAL_V2_CONFIG?.extractionSound || V2_CONFIG.extractionSound);
+      vibrate([22, 32, 48]);
+      v2UpdateProgress(true);
+      v2ApplyPhaseUI(true);
+    }
+
+    function v2ShowSuccess() {
+      if (!V2.extraction || V2.extraction.successShown) return;
+      V2.extraction.successShown = true;
+      const elapsed = (V2.finishedAt || performance.now()) - (V2.startedAt || V2.finishedAt || performance.now());
+      successTime.textContent = `用时 ${formatTime(elapsed)}`;
+      successKicker.textContent = `第 ${V2.level} 关 · 智齿完整拔出`;
+      successCard.hidden = false;
+      requestAnimationFrame(() => againButton.focus({ preventScroll: true }));
+    }
+
+    function v2UpdateForceps(dt) {
+      if (!toolRoot || V2.phase === "extracting" || V2.phase === "success") return;
+      const clampPos = v2ClampPosTemp.copy(V2.tooth.pos).add(V2_CONFIG.forcepsClampOffset);
+      let targetPos = clampPos;
+      let targetRot = V2.tooth.rot.z * .62;
+      let targetJaw = V2_CONFIG.jawClamped;
+      if (V2.phase === "forcepsReady") {
+        targetPos = V2_CONFIG.forcepsPark;
+        targetRot = -.08;
+        targetJaw = V2_CONFIG.jawOpen;
+        toolRoot.scale.x = lerp(toolRoot.scale.x, V2_CONFIG.forcepsScale, 1 - Math.exp(-dt * 10));
+      } else if (V2.phase === "clamping") {
+        V2.clampT += dt;
+        const p = clamp(V2.clampT / V2_CONFIG.clampDuration, 0, 1);
+        const moveE = easeInOut(clamp(p / .72, 0, 1));
+        const clampE = easeInOut(clamp((p - .54) / .46, 0, 1));
+        toolRoot.position.lerpVectors(V2.clampStartPos, clampPos, moveE);
+        toolRoot.rotation.z = lerp(V2.clampStartRot, targetRot, moveE);
+        toolRoot.scale.x = lerp(V2_CONFIG.forcepsScale, -V2_CONFIG.forcepsScale, easeInOut(clamp((p - .16) / .58, 0, 1)));
+        V2.jawOpen = lerp(V2_CONFIG.jawOpen, V2_CONFIG.jawClamped, clampE);
+        v2ApplyJaw(V2.jawOpen);
+        if (!V2.clampSoundPlayed && p >= .64) {
+          V2.clampSoundPlayed = true;
+          playSfx(window.DENTAL_V2_CONFIG?.clampSound || V2_CONFIG.clampSound);
+          vibrate([9, 16, 9]);
+          state.shake = Math.max(state.shake, .24);
+          const s = worldToLocalScreen(targetTooth.position);
+          spawnFloatPoint("牙钳夹紧", s.x, s.y - 28);
+        }
+        if (p >= 1) {
+          V2.phase = "ready";
+          V2.jawOpen = V2_CONFIG.jawClamped; v2ApplyJaw(V2.jawOpen);
+          v2ApplyPhaseUI(true);
+          showToast("牙钳已经夹紧！按住智齿左右晃动，并向上拉", "success");
+          if (V2.pointerDown) v2BeginPull();
+        }
+        return;
+      } else {
+        toolRoot.scale.x = -V2_CONFIG.forcepsScale;
+        const k = 1 - Math.exp(-dt * 20);
+        toolRoot.position.lerp(targetPos, k);
+        toolRoot.rotation.z = lerp(toolRoot.rotation.z, targetRot, k);
+        V2.jawOpen = lerp(V2.jawOpen, targetJaw, 1 - Math.exp(-dt * 22));
+        v2ApplyJaw(V2.jawOpen);
+      }
+      if (V2.phase === "forcepsReady") {
+        const k = 1 - Math.exp(-dt * 9);
+        toolRoot.position.lerp(targetPos, k);
+        toolRoot.rotation.z = lerp(toolRoot.rotation.z, targetRot, k);
+        V2.jawOpen = lerp(V2.jawOpen, targetJaw, 1 - Math.exp(-dt * 14));
+        v2ApplyJaw(V2.jawOpen);
+      }
+    }
+
+    function v2UpdateTooth(dt, elapsed) {
+      if (!targetTooth || V2.phase === "extracting" || V2.phase === "success") return;
+      const loosen = clamp(V2.loosening, 0, 1);
+      const pulling = V2.phase === "pulling" && V2.pointerDown;
+      const goal = v2LiftGoal();
+      const dxPx = pulling ? clamp(V2.pointerX - V2.dragStartX, -190, 190) : 0;
+      const liftPx = pulling ? clamp(V2.dragStartY - V2.pointerY, -36, goal * 1.25) : 0;
+      const xNorm = dxPx / (sceneEl.clientWidth < 700 ? 86 : 120);
+      const liftNorm = liftPx / goal;
+      const posAmp = .14 + loosen * .23;
+      const tiltAmp = .14 + loosen * .31;
+      const targetX = targetBasePos.x + clamp(xNorm, -1.15, 1.15) * posAmp;
+      const targetY = targetBasePos.y + liftNorm * (.25 + loosen * .70);
+      const targetZ = targetBasePos.z + Math.max(0, liftNorm) * (.11 + loosen * .34);
+      const targetRotZ = targetBaseRot - clamp(xNorm, -1.15, 1.15) * tiltAmp + (pulling ? Math.sin(elapsed * 17) * .012 * loosen : 0);
+      const targetRotX = -liftNorm * (.1 + loosen * .22);
+      const targetRotY = clamp(xNorm, -1.2, 1.2) * (.12 + loosen * .14) + (pulling ? Math.sin(elapsed * 13) * .03 * loosen : 0);
+
+      const step = Math.min(dt, .034);
+      const stiffness = 120 + loosen * 110;
+      const damping = 16 - loosen * 5;
+      const p = V2.tooth.pos, v = V2.tooth.vel;
+      v.x += (targetX - p.x) * stiffness * step;
+      v.y += (targetY - p.y) * stiffness * step;
+      v.z += (targetZ - p.z) * stiffness * step;
+      const linearDamp = Math.exp(-damping * step);
+      v.multiplyScalar(linearDamp);
+      p.addScaledVector(v, step);
+      const r = V2.tooth.rot, av = V2.tooth.angularVel;
+      const rotStiff = 105 + loosen * 105, rotDamp = 14 - loosen * 4.2;
+      av.x += (targetRotX - r.x) * rotStiff * step;
+      av.y += (targetRotY - r.y) * rotStiff * step;
+      av.z += (targetRotZ - r.z) * rotStiff * step;
+      av.multiplyScalar(Math.exp(-rotDamp * step));
+      r.x += av.x * step; r.y += av.y * step; r.z += av.z * step;
+
+      targetTooth.position.copy(p);
+      targetTooth.rotation.set(r.x, r.y, r.z);
+      targetTooth.scale.setScalar(1.14 + V2.energy / Math.max(1, V2.requiredEnergy) * .025 + Math.min(.02, v.length() * .006));
+
+      if (targetFlap) {
+        const up = Math.max(0, liftNorm);
+        V2.gumKick *= Math.exp(-step * 5.2);
+        const stretch = clamp(up * (.23 + loosen * .48) + V2.gumKick * .25, 0, .78);
+        const tilt = r.z - targetBaseRot;
+        targetFlap.position.set(
+          targetFlap.userData.basePosition.x + tilt * .10,
+          targetFlap.userData.basePosition.y + stretch * .36,
+          targetFlap.userData.basePosition.z + up * .035
+        );
+        targetFlap.scale.set(
+          targetFlap.userData.baseScale.x * (1 - stretch * .06),
+          targetFlap.userData.baseScale.y * (1 + stretch),
+          targetFlap.userData.baseScale.z
+        );
+        targetFlap.rotation.z = tilt * .22;
+        targetFlap.userData.material.emissiveIntensity = .06 + loosen * .055 + (pulling ? .025 + Math.sin(elapsed * 7) * .015 : 0);
+      }
+
+      if (bloodMaterial) {
+        const stress = clamp(loosen * .8 + Math.max(0, liftNorm) * .38, 0, 1);
+        const targetBlood = .24 + stress * .62;
+        bloodMaterial.opacity += (targetBlood - bloodMaterial.opacity) * Math.min(1, dt * 5);
+        bloodDripMaterial.opacity += (targetBlood * .92 - bloodDripMaterial.opacity) * Math.min(1, dt * 3.5);
+        bloodPoolGroup.scale.setScalar(.84 + stress * .16);
+        bloodDrips.forEach((drip, i) => {
+          const len = clamp(stress * (.72 - i * .13), .01, .72);
+          drip.visible = len > .025;
+          drip.scale.y += (len - drip.scale.y) * Math.min(1, dt * 3.2);
+        });
+      }
+    }
+
+    function v2UpdateExtraction(dt, elapsed) {
+      const ex = V2.extraction;
+      if (!ex) return;
+      ex.t += dt;
+      const t = ex.t;
+      const apex = V2_CONFIG.extractionApex, landing = V2_CONFIG.extractionLanding;
+      const pos = targetTooth.position, rot = targetTooth.rotation;
+      if (v2Tray) {
+        const trayP = easeOutCubic(clamp(t / .34, 0, 1));
+        v2Tray.visible = true;
+        v2Tray.position.y = V2_CONFIG.trayPosition.y - (1 - trayP) * .26;
+        v2Tray.scale.setScalar(lerp(.58, 1, trayP));
+      }
+      if (t <= V2_CONFIG.apexTime) {
+        const p = clamp(t / V2_CONFIG.apexTime, 0, 1);
+        const e = easeOutCubic(p);
+        pos.lerpVectors(ex.startPos, apex, e);
+        pos.x += Math.sin(p * Math.PI) * .26;
+        pos.y += Math.sin(p * Math.PI) * .18;
+        pos.z += Math.sin(p * Math.PI) * .22;
+        rot.x = lerp(ex.startRot.x, -.34, e);
+        rot.y = lerp(ex.startRot.y, 1.55, e);
+        rot.z = lerp(ex.startRot.z, .24, e) + Math.sin(p * Math.PI) * .62;
+        targetTooth.scale.setScalar(lerp(1.14, 1.56, e));
+      } else if (t <= V2_CONFIG.showcaseEnd) {
+        const u = t - V2_CONFIG.apexTime;
+        pos.copy(apex);
+        pos.y += Math.sin(u * 7) * .035;
+        pos.z += Math.sin(u * 5 + .6) * .025;
+        rot.x = -.34 + Math.sin(u * 5) * .06;
+        rot.y = 1.55 + u * 3.85;
+        rot.z = .24 + Math.sin(u * 7.5) * .09;
+        targetTooth.scale.setScalar(1.56 + Math.sin(u * 6) * .018);
+      } else {
+        const dropStart = V2_CONFIG.showcaseEnd;
+        const q = clamp((t - dropStart) / (V2_CONFIG.landingTime - dropStart), 0, 1);
+        const g = q * q;
+        pos.copy(apex).lerp(landing, g);
+        pos.x += Math.sin(q * Math.PI) * .18;
+        pos.y += Math.sin(q * Math.PI) * .12;
+        const startSpin = 1.55 + (dropStart - V2_CONFIG.apexTime) * 3.85;
+        rot.x = lerp(-.34, 0, q);
+        rot.y = startSpin + q * 3.4;
+        rot.z = lerp(.24, 0, q) - Math.sin(q * Math.PI) * .35;
+        targetTooth.scale.setScalar(lerp(1.56, 1.48, q));
+        if (q >= 1) {
+          const landedT = t - V2_CONFIG.landingTime;
+          if (landedT >= 0 && landedT < .3) {
+            const bounce = Math.sin(clamp(landedT / .3, 0, 1) * Math.PI) * .11;
+            pos.y = landing.y + bounce;
+            rot.z = Math.sin(landedT * 23) * .05 * (1 - landedT / .3);
+          } else {
+            pos.copy(landing);
+            rot.x = 0; rot.z *= Math.exp(-dt * 9);
+          }
+          if (!ex.landed) {
+            ex.landed = true;
+            state.shake = Math.max(state.shake, .82);
+            playSfx(window.DENTAL_V2_CONFIG?.traySound || V2_CONFIG.traySound);
+            vibrate([14, 20, 26]);
+            const s = worldToLocalScreen(landing);
+            spawnSparks(s.x, s.y, ["#ffffff", "#d9f3f4", "#ffb09d", "#ffd36a"], 18, 46);
+            spawnFloatPoint("完整智齿落入托盘！", s.x, s.y - 28);
+            spawnConfetti();
+            showToast("啵——完整智齿已自动弹出并落入托盘！", "success");
+          }
+        }
+      }
+      if (bloodMaterial) {
+        bloodMaterial.opacity += (.95 - bloodMaterial.opacity) * Math.min(1, dt * 6);
+        bloodDripMaterial.opacity += (.9 - bloodDripMaterial.opacity) * Math.min(1, dt * 4);
+        bloodPoolGroup.scale.setScalar(1.08 + Math.min(.12, t * .12));
+        bloodDrips.forEach((drip, i) => {
+          const len = clamp(.2 + t * .34 + i * .08, .05, 1.05);
+          drip.visible = true;
+          drip.scale.y += (len - drip.scale.y) * Math.min(1, dt * 4);
+        });
+      }
+      if (targetFlap) {
+        V2.gumKick *= Math.exp(-dt * 5.4);
+        const kick = V2.gumKick;
+        targetFlap.position.copy(targetFlap.userData.basePosition);
+        targetFlap.position.y += Math.sin((1 - kick) * Math.PI * 2) * .035 * kick;
+        targetFlap.scale.set(
+          targetFlap.userData.baseScale.x * (1 + kick * .12),
+          targetFlap.userData.baseScale.y * (1 - kick * .18),
+          targetFlap.userData.baseScale.z
+        );
+        targetFlap.rotation.z = Math.sin((1 - kick) * Math.PI * 4) * .05 * kick;
+        targetFlap.userData.material.emissiveIntensity = .08 + kick * .08;
+      }
+      if (t >= V2_CONFIG.cardTime && !ex.successShown) v2ShowSuccess();
+      if (t >= V2_CONFIG.settleTime && V2.phase === "extracting") {
+        V2.phase = "success";
+        v2ApplyPhaseUI(true);
+      } else if (V2.phase === "success") {
+        rot.y += dt * .52;
+        pos.y = V2_CONFIG.extractionLanding.y + Math.sin(elapsed * 2.2) * .012;
+        rot.x = Math.sin(elapsed * 1.7) * .035;
+        rot.z = Math.sin(elapsed * 2.5) * .025;
+      }
+    }
+
+    function v2UpdateFrame(dt, elapsed) {
+      if (V2.phase === "scalpel" || V2.phase === "cutting") {
+        v2UpdateScalpel(dt);
+      } else if (V2.phase === "opening") {
+        v2UpdateScalpel(dt);
+        v2UpdateGumFlaps(dt);
+      } else if (V2.phase === "extracting" || V2.phase === "success") {
+        v2UpdateExtraction(dt, elapsed);
+      } else {
+        v2UpdateForceps(dt);
+        v2UpdateTooth(dt, elapsed);
+      }
+    }
+
+    function v2UpdateTargetTag() {
+      if (!camera || !targetTooth) return;
+      if (V2.phase === "extracting" || V2.phase === "success") {
+        targetTag.style.opacity = "0";
+        return;
+      }
+      targetTag.style.opacity = "";
+      v2ScreenTemp.copy(targetTooth.position).project(camera);
+      const screenX = (v2ScreenTemp.x * .5 + .5) * sceneEl.clientWidth;
+      const screenY = (-v2ScreenTemp.y * .5 + .5) * sceneEl.clientHeight;
+      const w = sceneEl.clientWidth, h = sceneEl.clientHeight;
+      const offsetX = w < 600 ? -52 : 30;
+      const offsetY = w < 600 ? -44 : -48;
+      targetTag.style.left = `${clamp(screenX + offsetX, 72, w - 78)}px`;
+      targetTag.style.top = `${clamp(screenY + offsetY, 70, h - 60)}px`;
+    }
+
+    function v2HandleForcepsCard() {
+      if (V2.phase === "forcepsReady") {
+        v2BeginClamp();
+      } else if (V2.phase === "ready") {
+        showToast("直接按住右下智齿并拖动，不用再点工具栏", "warn");
+        setCoach("牙钳已经夹紧，请直接按住牙冠左右晃动并向上拔", { icon: "2" });
+      } else if (V2.phase === "success") {
+        v2ResetGame({ next: true, keepFocus: true });
+      } else if (V2.phase === "scalpel" || V2.phase === "cutting" || V2.phase === "opening") {
+        showToast("牙钳尚未解锁：先切开牙龈并完成翻瓣", "warn");
+        setCoach("请先用手术刀划开牙龈；牙龈翻开后牙钳会自动解锁", { warn: true, icon: "3" });
+        playSfx("denied");
+      }
+    }
+
+    function v2HandleScalpelCard() {
+      if (V2.phase === "scalpel") {
+        setCoach("按住手术刀，从牙龈上方划到下方，拖出贯穿中央的连续切口", { icon: "3" });
+      } else if (V2.phase === "cutting") {
+        setCoach("保持按住并继续拖刀，切口必须足够长才能让牙龈翻开", { icon: "3" });
+      } else if (V2.phase === "opening") {
+        setCoach("切口已完成，牙龈正在沿切口向两侧翻开", { icon: "3" });
+      } else {
+        showToast("牙龈已经翻开，请使用自动牙钳夹紧智齿", "warn");
+        setCoach("牙龈已经切开，下一步点击智齿让牙钳自动夹紧", { icon: "2" });
+        playSfx("denied");
+      }
+    }
+
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
       if (!renderer) return;
       const dt = Math.min(.05, Math.max(.001, (now - lastTime) / 1000));
       lastTime = now;
-      updateToolsAndMouth(dt, now / 1000);
+      v2UpdateFrame(dt, now / 1000);
       state.shake *= Math.pow(.022, dt);
       if (state.shake < .002) state.shake = 0;
       const base = camera.userData.basePos;
@@ -2656,22 +4000,24 @@
         );
         camera.lookAt(0, -.03, 0);
       }
-      updateTargetTag();
+      v2UpdateTargetTag();
       renderer.render(scene3, camera);
     }
 
     function bindEvents() {
-      toolButtons.forEach(button => button.addEventListener("click", () => selectTool(button.dataset.tool)));
-      canvas.addEventListener("pointerdown", handlePointerDown);
-      canvas.addEventListener("pointermove", handlePointerMove);
-      canvas.addEventListener("pointerup", handlePointerUp);
-      canvas.addEventListener("pointercancel", handlePointerUp);
-      canvas.addEventListener("pointerleave", () => { if (!state.cut && !state.pry && !state.drag) state.pointerInside = false; });
-      canvas.addEventListener("lostpointercapture", event => { if (state.cut || state.pry || state.drag) handlePointerUp(event); });
+      if (scalpelButton) scalpelButton.addEventListener("click", v2HandleScalpelCard);
+      if (forcepsButton) forcepsButton.addEventListener("click", v2HandleForcepsCard);
+      canvas.addEventListener("pointerdown", v2PointerDown, { passive: false });
+      canvas.addEventListener("pointermove", v2PointerMove, { passive: false });
+      canvas.addEventListener("pointerup", v2PointerUp);
+      canvas.addEventListener("pointercancel", v2PointerUp);
+      canvas.addEventListener("lostpointercapture", event => {
+        if (V2.pointerId !== null && event.pointerId === V2.pointerId) v2PointerUp(event);
+      });
       canvas.addEventListener("dragstart", e => e.preventDefault());
       canvas.addEventListener("contextmenu", e => e.preventDefault());
-      resetButton.addEventListener("click", () => resetGame());
-      againButton.addEventListener("click", () => { resetGame({ nextRound: true, keepFocus: true }); requestAnimationFrame(() => toolButtons.find(b => b.dataset.tool === "drill")?.focus({ preventScroll: true })); });
+      resetButton.addEventListener("click", () => v2ResetGame());
+      againButton.addEventListener("click", () => v2ResetGame({ next: true, keepFocus: true }));
       soundButton.addEventListener("click", () => {
         state.soundEnabled = !state.soundEnabled;
         soundButton.setAttribute("aria-pressed", String(state.soundEnabled));
@@ -2682,10 +4028,8 @@
       });
       window.addEventListener("keydown", event => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key === "1") { event.preventDefault(); selectTool("elevator"); }
-        else if (event.key === "2") { event.preventDefault(); selectTool("forceps"); }
-        else if (event.key === "3") { event.preventDefault(); selectTool("drill"); }
-        else if (event.key.toLowerCase() === "r" && state.gameState !== "extracting") { event.preventDefault(); resetGame(); }
+        if (event.key.toLowerCase() === "r") { event.preventDefault(); v2ResetGame(); }
+        else if (event.key.toLowerCase() === "n" && V2.phase === "success") { event.preventDefault(); v2ResetGame({ next: true, keepFocus: true }); }
       });
       window.addEventListener("pointerdown", () => { if (state.soundEnabled) getAudioContext(); }, { passive: true, once: true });
     }
@@ -2695,8 +4039,9 @@
         $("fallback").classList.add("is-visible");
         return;
       }
+      createV2Tray();
       bindEvents();
-      resetGame({ silent: true });
+      v2ResetGame({ silent: true });
       requestAnimationFrame(animate);
     }
 
